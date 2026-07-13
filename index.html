@@ -203,14 +203,20 @@
     grid-template-columns:1fr 1fr;
     gap:40px;
   }
-  .panes.split .pane + .pane{
-    border-left:1px solid var(--line);
-    padding-left:40px;
-  }
   .panes.split .pane{
+    position:relative;
     max-height:calc(100vh - 210px);
     overflow-y:auto;
     padding-right:6px;
+  }
+  .panes.split .pane + .pane::before{
+    content:'';
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:-20px;
+    width:1px;
+    background:var(--line);
   }
   .pane[hidden]{display:none;}
 
@@ -263,6 +269,20 @@
     font-family:'Inter',sans-serif;
     font-size:13px;
     min-width:0;
+  }
+
+  .translation-row{
+    margin-bottom:14px;
+  }
+  .translation-row select{
+    background:#fff;
+    border:1px solid var(--line);
+    padding:7px 10px;
+    border-radius:3px;
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    color:var(--text);
+    cursor:pointer;
   }
 
   .passage-text{
@@ -322,11 +342,12 @@
   @media (max-width: 900px){
     .panes.split{grid-template-columns:1fr; gap:0;}
     .panes.split .pane + .pane{
-      border-left:none;
-      padding-left:0;
       border-top:1px solid var(--line);
       margin-top:26px;
       padding-top:26px;
+    }
+    .panes.split .pane + .pane::before{
+      display:none;
     }
     .panes.split .pane{
       max-height:60vh;
@@ -402,6 +423,17 @@
             <circle cx="300" cy="7" r="3.5" fill="#AD8A54"/>
             <line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54" stroke-width="1"/>
           </svg>
+          <div class="translation-row">
+            <select data-pane="A" class="translation-select" aria-label="Translation for pane A">
+              <option value="esv">ESV (English Standard Version)</option>
+              <option value="kjv">KJV (King James Version)</option>
+              <option value="asv">ASV (American Standard Version, 1901)</option>
+              <option value="web">WEB (World English Bible)</option>
+              <option value="ylt">YLT (Young's Literal Translation)</option>
+              <option value="darby">Darby Translation</option>
+              <option value="bbe">BBE (Bible in Basic English)</option>
+            </select>
+          </div>
           <div class="jump-row">
             <input data-pane="A" class="jump-input" type="text" placeholder="Jump to a passage, e.g. John 3:16 or Romans 8">
             <button data-pane="A" class="btn-ghost btn jump-btn">Go</button>
@@ -429,6 +461,17 @@
             <circle cx="300" cy="7" r="3.5" fill="#AD8A54"/>
             <line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54" stroke-width="1"/>
           </svg>
+          <div class="translation-row">
+            <select data-pane="B" class="translation-select" aria-label="Translation for pane B">
+              <option value="esv">ESV (English Standard Version)</option>
+              <option value="kjv">KJV (King James Version)</option>
+              <option value="asv">ASV (American Standard Version, 1901)</option>
+              <option value="web">WEB (World English Bible)</option>
+              <option value="ylt">YLT (Young's Literal Translation)</option>
+              <option value="darby">Darby Translation</option>
+              <option value="bbe">BBE (Bible in Basic English)</option>
+            </select>
+          </div>
           <div class="jump-row">
             <input data-pane="B" class="jump-input" type="text" placeholder="Jump to a second passage to compare">
             <button data-pane="B" class="btn-ghost btn jump-btn">Go</button>
@@ -440,7 +483,7 @@
 
       </div>
 
-      <div class="copyright">
+      <div class="copyright" id="copyright">
         Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®),
         copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission.
         All rights reserved. ESV Text Edition: 2016. Retrieved via the official ESV API.
@@ -471,11 +514,21 @@ const BOOKS = [
   ]]
 ];
 
+const TRANSLATIONS = {
+  esv:   { label: 'ESV', name: 'English Standard Version', source: 'esv' },
+  kjv:   { label: 'KJV', name: 'King James Version', source: 'bible-api' },
+  asv:   { label: 'ASV', name: 'American Standard Version (1901)', source: 'bible-api' },
+  web:   { label: 'WEB', name: 'World English Bible', source: 'bible-api' },
+  ylt:   { label: 'YLT', name: "Young's Literal Translation", source: 'bible-api' },
+  darby: { label: 'Darby', name: 'Darby Translation', source: 'bible-api' },
+  bbe:   { label: 'BBE', name: 'Bible in Basic English', source: 'bible-api' }
+};
+
 let apiKey = "";
 let splitView = false;
 const state = {
-  A: { book: null, chapter: null },
-  B: { book: null, chapter: null }
+  A: { book: null, chapter: null, translation: 'esv' },
+  B: { book: null, chapter: null, translation: 'esv' }
 };
 
 const sidebar = document.getElementById('sidebar');
@@ -630,16 +683,26 @@ async function loadPassage(pane, book, chapter, verseRange){
   if (chapter < 1) chapter = 1;
   if (chapter > meta.chapters) chapter = meta.chapters;
 
-  state[pane] = { book: meta.name, chapter };
+  state[pane] = { book: meta.name, chapter, translation: state[pane].translation };
   if (pane === 'A') setActiveChip();
   document.getElementById(`reference-${pane}`).textContent = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
 
+  showMessage(pane, 'Loading passage…', false);
+
+  const translation = state[pane].translation;
+  if (translation === 'esv'){
+    await fetchEsv(pane, meta, chapter, verseRange);
+  } else {
+    await fetchOtherTranslation(pane, meta, chapter, verseRange, translation);
+  }
+  updateCopyright();
+}
+
+async function fetchEsv(pane, meta, chapter, verseRange){
   if (!apiKey){
     showMessage(pane, 'Enter your ESV API key at the top of the page, then select a chapter again.', true);
     return;
   }
-
-  showMessage(pane, 'Loading passage…', false);
 
   const query = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
   const url = new URL('https://api.esv.org/v3/passage/html/');
@@ -678,6 +741,60 @@ async function loadPassage(pane, book, chapter, verseRange){
     showMessage(pane, 'Could not reach the ESV API — check your network connection and try again.', true);
   }
 }
+
+function escapeHtml(str){
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function fetchOtherTranslation(pane, meta, chapter, verseRange, translation){
+  const query = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
+  const url = `https://bible-api.com/${encodeURIComponent(query)}?translation=${encodeURIComponent(translation)}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok){
+      showMessage(pane, `Couldn't fetch that passage in ${TRANSLATIONS[translation].label} (status ${res.status}).`, true);
+      return;
+    }
+    const data = await res.json();
+    if (!data.verses || !data.verses.length){
+      showMessage(pane, 'No passage text was returned for that reference in this translation.', true);
+      return;
+    }
+    const html = '<p>' + data.verses.map(v =>
+      `<sup class="verse">${v.verse}</sup>${escapeHtml(v.text.trim())}`
+    ).join(' ') + '</p>';
+    document.getElementById(`passage-text-${pane}`).innerHTML = html;
+  } catch (err){
+    showMessage(pane, 'Could not reach the translation service — check your network connection and try again.', true);
+  }
+}
+
+function updateCopyright(){
+  const active = splitView ? ['A', 'B'] : ['A'];
+  const used = new Set(active.map(p => state[p].translation).filter(Boolean));
+  const parts = [];
+  if (used.has('esv')){
+    parts.push('Scripture quotations marked ESV are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. ESV Text Edition: 2016. Retrieved via the official ESV API.');
+  }
+  const otherLabels = [...used].filter(t => t !== 'esv').map(t => TRANSLATIONS[t] ? `${TRANSLATIONS[t].label} (${TRANSLATIONS[t].name})` : t);
+  if (otherLabels.length){
+    parts.push(`${otherLabels.join(', ')} ${otherLabels.length > 1 ? 'are' : 'is'} in the public domain, retrieved via bible-api.com.`);
+  }
+  document.getElementById('copyright').innerHTML = parts.join(' ');
+}
+
+document.querySelectorAll('.translation-select').forEach(sel => {
+  sel.addEventListener('change', () => {
+    const pane = sel.dataset.pane;
+    state[pane].translation = sel.value;
+    if (state[pane].book){
+      loadPassage(pane, state[pane].book, state[pane].chapter);
+    } else {
+      updateCopyright();
+    }
+  });
+});
 
 document.getElementById('sidebar-toggle').addEventListener('click', () => {
   document.getElementById('sidebar').classList.toggle('open');
