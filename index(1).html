@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codex — ESV Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #1B2430;
+    --ink-soft: #26313F;
+    --parchment: #F2E9D8;
+    --parchment-deep: #E8DBBE;
+    --rubric: #A23B2E;
+    --gold: #AD8A54;
+    --text: #2A241C;
+    --text-soft: #6B5F4C;
+    --line: rgba(42,36,28,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+  a{color:inherit;}
+
+  header.topbar{
+    background:var(--ink);
+    color:var(--parchment);
+    padding:14px 22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    border-bottom:1px solid rgba(173,138,84,0.35);
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .brand .mark{
+    font-family:'Cormorant SC',serif;
+    font-size:26px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    color:var(--gold);
+  }
+  .brand .sub{
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:rgba(242,233,216,0.55);
+  }
+  .top-controls{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+  .key-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+  }
+  .key-row input[type="password"], .key-row input[type="text"]{
+    background:var(--ink-soft);
+    border:1px solid rgba(173,138,84,0.4);
+    color:var(--parchment);
+    padding:7px 10px;
+    border-radius:3px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    width:220px;
+  }
+  .key-row input::placeholder{color:rgba(242,233,216,0.4);}
+  .btn{
+    background:var(--gold);
+    color:var(--ink);
+    border:none;
+    padding:7px 14px;
+    border-radius:3px;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    letter-spacing:0.02em;
+  }
+  .btn:hover{background:#c29b5f;}
+  .btn:focus-visible, input:focus-visible, select:focus-visible, .book-link:focus-visible, .ch-chip:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:2px;
+  }
+  .btn-ghost{
+    background:transparent;
+    border:1px solid rgba(242,233,216,0.35);
+    color:var(--parchment);
+  }
+  .btn-ghost:hover{border-color:var(--gold); color:var(--gold);}
+  .btn-ghost.active{background:var(--gold); color:var(--ink); border-color:var(--gold);}
+  .key-status{font-size:12px; color:rgba(242,233,216,0.5); min-width:70px;}
+  .key-status.ok{color:#8FBF8A;}
+  .key-status.err{color:#D98C7B;}
+
+  .shell{
+    flex:1;
+    display:flex;
+    min-height:0;
+    max-width:1400px;
+    width:100%;
+    margin:0 auto;
+    background:var(--parchment);
+  }
+
+  nav.sidebar{
+    width:250px;
+    flex-shrink:0;
+    background:var(--ink-soft);
+    color:var(--parchment);
+    overflow-y:auto;
+    border-right:1px solid rgba(173,138,84,0.3);
+  }
+  .testament-label{
+    font-family:'Cormorant SC',serif;
+    font-size:13px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+    padding:16px 18px 6px;
+  }
+  details.book{
+    border-bottom:1px solid rgba(242,233,216,0.06);
+  }
+  details.book summary{
+    list-style:none;
+    cursor:pointer;
+    padding:9px 18px;
+    font-family:'EB Garamond', serif;
+    font-size:16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  details.book summary::-webkit-details-marker{display:none;}
+  details.book summary:hover{background:rgba(242,233,216,0.06);}
+  details.book summary .num{
+    font-family:'Inter',sans-serif;
+    font-size:11px;
+    color:rgba(242,233,216,0.4);
+  }
+  details.book[open] summary{color:var(--gold);}
+  .chapters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    padding:4px 18px 12px;
+  }
+  .ch-chip{
+    background:rgba(242,233,216,0.07);
+    border:1px solid rgba(242,233,216,0.12);
+    color:var(--parchment);
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    width:30px;
+    height:26px;
+    border-radius:3px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .ch-chip:hover{border-color:var(--gold); color:var(--gold);}
+  .ch-chip.active{background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:600;}
+
+  main.reading{
+    flex:1;
+    overflow-y:auto;
+    padding:0;
+    display:flex;
+    justify-content:center;
+  }
+  .page{
+    max-width:1180px;
+    width:100%;
+    padding:36px 40px 50px;
+  }
+  .panes{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:0;
+  }
+  .panes.split{
+    grid-template-columns:1fr 1fr;
+    gap:40px;
+  }
+  .panes.split .pane + .pane{
+    border-left:1px solid var(--line);
+    padding-left:40px;
+  }
+  .panes.split .pane{
+    max-height:calc(100vh - 210px);
+    overflow-y:auto;
+    padding-right:6px;
+  }
+  .pane[hidden]{display:none;}
+
+  .ref-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:6px;
+  }
+  .reference{
+    font-family:'Cormorant SC',serif;
+    font-size:28px;
+    font-weight:700;
+    color:var(--rubric);
+    letter-spacing:0.02em;
+  }
+  .nav-arrows{display:flex; gap:8px;}
+  .nav-arrows button{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text);
+    width:32px;
+    height:32px;
+    border-radius:3px;
+    cursor:pointer;
+    font-size:15px;
+  }
+  .nav-arrows button:hover{border-color:var(--rubric); color:var(--rubric);}
+  .nav-arrows button:disabled{opacity:0.3; cursor:default;}
+
+  .flourish{
+    width:100%;
+    height:14px;
+    margin:12px 0 22px;
+    opacity:0.55;
+  }
+
+  .jump-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:26px;
+  }
+  .jump-row input{
+    flex:1;
+    background:#fff;
+    border:1px solid var(--line);
+    padding:9px 12px;
+    border-radius:3px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    min-width:0;
+  }
+
+  .passage-text{
+    font-family:'EB Garamond', serif;
+    font-size:19px;
+    line-height:1.75;
+    color:var(--text);
+  }
+  .passage-text .heading{
+    font-family:'Cormorant SC',serif;
+    font-size:15px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    margin:26px 0 8px;
+  }
+  .passage-text .heading:first-child{margin-top:0;}
+  .passage-text sup.verse{
+    font-family:'Inter',sans-serif;
+    font-size:11px;
+    font-weight:600;
+    color:var(--rubric);
+    margin-right:2px;
+    vertical-align:super;
+  }
+  .passage-text p{margin:0 0 14px;}
+  .passage-text p:first-of-type::first-letter{
+    font-family:'Cormorant SC',serif;
+    font-size:46px;
+    font-weight:700;
+    color:var(--rubric);
+    float:left;
+    line-height:0.8;
+    padding:5px 7px 0 0;
+  }
+
+  .state-msg{
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    color:var(--text-soft);
+    padding:20px 0;
+  }
+  .state-msg.error{color:var(--rubric);}
+  .state-msg a{color:var(--rubric); text-decoration:underline;}
+
+  .copyright{
+    margin-top:40px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+    font-family:'Inter',sans-serif;
+    font-size:11.5px;
+    line-height:1.6;
+    color:var(--text-soft);
+  }
+
+  .sidebar-toggle{display:none;}
+  @media (max-width: 900px){
+    .panes.split{grid-template-columns:1fr; gap:0;}
+    .panes.split .pane + .pane{
+      border-left:none;
+      padding-left:0;
+      border-top:1px solid var(--line);
+      margin-top:26px;
+      padding-top:26px;
+    }
+    .panes.split .pane{
+      max-height:60vh;
+      overflow-y:auto;
+    }
+  }
+  @media (max-width: 800px){
+    .shell{flex-direction:column;}
+    nav.sidebar{
+      width:100%;
+      max-height:0;
+      overflow:hidden;
+      transition:max-height 0.25s ease;
+      border-right:none;
+      border-bottom:1px solid rgba(173,138,84,0.3);
+    }
+    nav.sidebar.open{max-height:70vh; overflow-y:auto;}
+    .sidebar-toggle{
+      display:block;
+      width:100%;
+      text-align:left;
+      background:var(--ink-soft);
+      color:var(--parchment);
+      border:none;
+      padding:10px 18px;
+      font-family:'Inter',sans-serif;
+      font-size:13px;
+      cursor:pointer;
+    }
+    .page{padding:24px 18px 44px;}
+    .key-row input[type="password"]{width:140px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    nav.sidebar{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">Codex</span>
+    <span class="sub">ESV Reader</span>
+  </div>
+  <div class="top-controls">
+    <button class="btn-ghost btn" id="split-toggle">Compare two passages</button>
+    <div class="key-row">
+      <input id="api-key" type="password" placeholder="ESV API key" autocomplete="off">
+      <button class="btn" id="save-key">Use key</button>
+      <span class="key-status" id="key-status">no key set</span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <button class="sidebar-toggle" id="sidebar-toggle">☰ Books</button>
+  <nav class="sidebar" id="sidebar"></nav>
+
+  <main class="reading">
+    <div class="page">
+      <div class="panes" id="panes">
+
+        <div class="pane" id="pane-A">
+          <div class="ref-row">
+            <div class="reference" id="reference-A">Select a book</div>
+            <div class="nav-arrows">
+              <button data-pane="A" data-dir="-1" class="prev-ch" title="Previous chapter" aria-label="Previous chapter">‹</button>
+              <button data-pane="A" data-dir="1" class="next-ch" title="Next chapter" aria-label="Next chapter">›</button>
+            </div>
+          </div>
+          <svg class="flourish" viewBox="0 0 600 14" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="7" x2="260" y2="7" stroke="#AD8A54" stroke-width="1"/>
+            <circle cx="300" cy="7" r="3.5" fill="#AD8A54"/>
+            <line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54" stroke-width="1"/>
+          </svg>
+          <div class="jump-row">
+            <input data-pane="A" class="jump-input" type="text" placeholder="Jump to a passage, e.g. John 3:16 or Romans 8">
+            <button data-pane="A" class="btn-ghost btn jump-btn">Go</button>
+          </div>
+          <div class="passage-text" id="passage-text-A">
+            <p class="state-msg">
+              Enter your free ESV API key above (get one at
+              <a href="https://api.esv.org" target="_blank" rel="noopener">api.esv.org</a>),
+              then choose a book and chapter from the list to the left — or use the jump box.
+              The key is kept only in this browser tab and is never saved or sent anywhere but Crossway's API.
+            </p>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-B" hidden>
+          <div class="ref-row">
+            <div class="reference" id="reference-B">Select a passage</div>
+            <div class="nav-arrows">
+              <button data-pane="B" data-dir="-1" class="prev-ch" title="Previous chapter" aria-label="Previous chapter">‹</button>
+              <button data-pane="B" data-dir="1" class="next-ch" title="Next chapter" aria-label="Next chapter">›</button>
+            </div>
+          </div>
+          <svg class="flourish" viewBox="0 0 600 14" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="7" x2="260" y2="7" stroke="#AD8A54" stroke-width="1"/>
+            <circle cx="300" cy="7" r="3.5" fill="#AD8A54"/>
+            <line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54" stroke-width="1"/>
+          </svg>
+          <div class="jump-row">
+            <input data-pane="B" class="jump-input" type="text" placeholder="Jump to a second passage to compare">
+            <button data-pane="B" class="btn-ghost btn jump-btn">Go</button>
+          </div>
+          <div class="passage-text" id="passage-text-B">
+            <p class="state-msg">Use the jump box above to load a second passage here.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="copyright">
+        Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®),
+        copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission.
+        All rights reserved. ESV Text Edition: 2016. Retrieved via the official ESV API.
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const BOOKS = [
+  ["Old Testament", [
+    ["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],
+    ["Joshua",24],["Judges",21],["Ruth",4],["1 Samuel",31],["2 Samuel",24],
+    ["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],
+    ["Nehemiah",13],["Esther",10],["Job",42],["Psalms",150],["Proverbs",31],
+    ["Ecclesiastes",12],["Song of Solomon",8],["Isaiah",66],["Jeremiah",52],["Lamentations",5],
+    ["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],
+    ["Obadiah",1],["Jonah",4],["Micah",7],["Nahum",3],["Habakkuk",3],
+    ["Zephaniah",3],["Haggai",2],["Zechariah",14],["Malachi",4]
+  ]],
+  ["New Testament", [
+    ["Matthew",28],["Mark",16],["Luke",24],["John",21],["Acts",28],
+    ["Romans",16],["1 Corinthians",16],["2 Corinthians",13],["Galatians",6],["Ephesians",6],
+    ["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],["1 Timothy",6],
+    ["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],
+    ["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],["3 John",1],
+    ["Jude",1],["Revelation",22]
+  ]]
+];
+
+let apiKey = "";
+let splitView = false;
+const state = {
+  A: { book: null, chapter: null },
+  B: { book: null, chapter: null }
+};
+
+const sidebar = document.getElementById('sidebar');
+const keyStatus = document.getElementById('key-status');
+const panesEl = document.getElementById('panes');
+const paneB = document.getElementById('pane-B');
+const splitToggle = document.getElementById('split-toggle');
+
+function buildSidebar(){
+  BOOKS.forEach(([testament, books]) => {
+    const label = document.createElement('div');
+    label.className = 'testament-label';
+    label.textContent = testament;
+    sidebar.appendChild(label);
+
+    books.forEach(([name, chapters]) => {
+      const details = document.createElement('details');
+      details.className = 'book';
+      details.dataset.book = name;
+
+      const summary = document.createElement('summary');
+      summary.innerHTML = `<span>${name}</span><span class="num">${chapters}</span>`;
+      details.appendChild(summary);
+
+      const chWrap = document.createElement('div');
+      chWrap.className = 'chapters';
+      for (let c = 1; c <= chapters; c++){
+        const chip = document.createElement('button');
+        chip.className = 'ch-chip';
+        chip.textContent = c;
+        chip.addEventListener('click', () => loadPassage('A', name, c));
+        chWrap.appendChild(chip);
+      }
+      details.appendChild(chWrap);
+      sidebar.appendChild(details);
+    });
+  });
+}
+buildSidebar();
+
+function setActiveChip(){
+  document.querySelectorAll('.ch-chip').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('details.book').forEach(el => el.open = false);
+  const cur = state.A;
+  if (!cur.book) return;
+  const details = sidebar.querySelector(`details.book[data-book="${CSS.escape(cur.book)}"]`);
+  if (details){
+    details.open = true;
+    const chips = details.querySelectorAll('.ch-chip');
+    const chip = chips[cur.chapter - 1];
+    if (chip){
+      chip.classList.add('active');
+      chip.scrollIntoView({block:'nearest'});
+    }
+  }
+}
+
+function flatBooks(){
+  return BOOKS.flatMap(([, books]) => books.map(([name, chapters]) => ({name, chapters})));
+}
+
+function bookMeta(name){
+  for (const [, books] of BOOKS){
+    for (const [b, c] of books){
+      if (b.toLowerCase() === name.toLowerCase()) return { name: b, chapters: c };
+    }
+  }
+  return null;
+}
+
+document.getElementById('save-key').addEventListener('click', () => applyKey());
+
+function applyKey(){
+  const val = document.getElementById('api-key').value.trim();
+  if (!val){
+    keyStatus.textContent = 'no key set';
+    keyStatus.className = 'key-status';
+    return;
+  }
+  apiKey = val;
+  keyStatus.textContent = 'key set ✓';
+  keyStatus.className = 'key-status ok';
+  if (state.A.book) loadPassage('A', state.A.book, state.A.chapter);
+  if (state.B.book) loadPassage('B', state.B.book, state.B.chapter);
+}
+
+splitToggle.addEventListener('click', () => {
+  splitView = !splitView;
+  paneB.hidden = !splitView;
+  panesEl.classList.toggle('split', splitView);
+  splitToggle.classList.toggle('active', splitView);
+  splitToggle.textContent = splitView ? 'Single passage view' : 'Compare two passages';
+});
+
+document.querySelectorAll('.prev-ch, .next-ch').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pane = btn.dataset.pane;
+    const dir = parseInt(btn.dataset.dir, 10);
+    const cur = state[pane];
+    if (!cur.book) return;
+    const meta = bookMeta(cur.book);
+    let { book, chapter } = cur;
+    chapter += dir;
+    const idx = flatBooks().findIndex(b => b.name.toLowerCase() === book.toLowerCase());
+    if (chapter < 1){
+      if (idx > 0){
+        book = flatBooks()[idx-1].name;
+        chapter = flatBooks()[idx-1].chapters;
+      } else return;
+    } else if (chapter > meta.chapters){
+      if (idx < flatBooks().length - 1){
+        book = flatBooks()[idx+1].name;
+        chapter = 1;
+      } else return;
+    }
+    loadPassage(pane, book, chapter);
+  });
+});
+
+document.querySelectorAll('.jump-btn').forEach(btn => {
+  btn.addEventListener('click', () => jumpToInput(btn.dataset.pane));
+});
+document.querySelectorAll('.jump-input').forEach(input => {
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') jumpToInput(input.dataset.pane);
+  });
+});
+
+function jumpToInput(pane){
+  const input = document.querySelector(`.jump-input[data-pane="${pane}"]`);
+  const raw = input.value.trim();
+  if (!raw) return;
+  const match = raw.match(/^(.*?)(?:\s+(\d+))?(?::(\d+(-\d+)?))?$/);
+  const nameGuess = (match && match[1] ? match[1] : raw).trim();
+  const meta = bookMeta(nameGuess);
+  if (!meta){
+    showMessage(pane, `Couldn't find a book matching "${nameGuess}". Try a name like "John" or "1 Corinthians".`, true);
+    return;
+  }
+  const chapter = match && match[2] ? parseInt(match[2], 10) : 1;
+  const verseRange = match && match[3] ? match[3] : null;
+  loadPassage(pane, meta.name, chapter, verseRange);
+}
+
+function showMessage(pane, msg, isError){
+  document.getElementById(`passage-text-${pane}`).innerHTML = `<p class="state-msg${isError ? ' error' : ''}">${msg}</p>`;
+}
+
+async function loadPassage(pane, book, chapter, verseRange){
+  const meta = bookMeta(book);
+  if (!meta) return;
+  if (chapter < 1) chapter = 1;
+  if (chapter > meta.chapters) chapter = meta.chapters;
+
+  state[pane] = { book: meta.name, chapter };
+  if (pane === 'A') setActiveChip();
+  document.getElementById(`reference-${pane}`).textContent = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
+
+  if (!apiKey){
+    showMessage(pane, 'Enter your ESV API key at the top of the page, then select a chapter again.', true);
+    return;
+  }
+
+  showMessage(pane, 'Loading passage…', false);
+
+  const query = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
+  const url = new URL('https://api.esv.org/v3/passage/html/');
+  url.searchParams.set('q', query);
+  url.searchParams.set('include-passage-references', 'false');
+  url.searchParams.set('include-footnotes', 'false');
+  url.searchParams.set('include-footnote-body', 'false');
+  url.searchParams.set('include-headings', 'true');
+  url.searchParams.set('include-short-copyright', 'false');
+  url.searchParams.set('include-css-link', 'false');
+  url.searchParams.set('include-audio-link', 'false');
+
+  try {
+    const res = await fetch(url.toString(), {
+      headers: { 'Authorization': `Token ${apiKey}` }
+    });
+    if (res.status === 401 || res.status === 403){
+      keyStatus.textContent = 'key rejected';
+      keyStatus.className = 'key-status err';
+      showMessage(pane, 'That API key was rejected by Crossway\'s ESV API. Double check it at <a href="https://api.esv.org" target="_blank" rel="noopener">api.esv.org</a>.', true);
+      return;
+    }
+    if (!res.ok){
+      showMessage(pane, `ESV API returned an error (status ${res.status}). Please try again in a moment.`, true);
+      return;
+    }
+    const data = await res.json();
+    if (!data.passages || !data.passages.length){
+      showMessage(pane, 'No passage text was returned for that reference.', true);
+      return;
+    }
+    keyStatus.textContent = 'key set ✓';
+    keyStatus.className = 'key-status ok';
+    document.getElementById(`passage-text-${pane}`).innerHTML = data.passages[0];
+  } catch (err){
+    showMessage(pane, 'Could not reach the ESV API — check your network connection and try again.', true);
+  }
+}
+
+document.getElementById('sidebar-toggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+</script>
+</body>
+</html>
