@@ -2,803 +2,1282 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Codex — ESV Reader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2430">
+<meta name="description" content="Compare Bible translations verse by verse, or read two passages side by side.">
+<title>Codex — Side-by-side Bible</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Cormorant+SC:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink: #1B2430;
-    --ink-soft: #26313F;
-    --parchment: #F2E9D8;
-    --parchment-deep: #E8DBBE;
-    --rubric: #A23B2E;
-    --gold: #AD8A54;
-    --text: #2A241C;
-    --text-soft: #6B5F4C;
-    --line: rgba(42,36,28,0.16);
+    --ink:#1B2430;
+    --ink-soft:#26313F;
+    --parchment:#F2E9D8;
+    --parchment-deep:#E8DBBE;
+    --rubric:#A23B2E;
+    --gold:#AD8A54;
+    --gold-light:#C9A874;
+    --text:#2A241C;
+    --text-soft:#6B5F4C;
+    --line:rgba(42,36,28,0.16);
+    --line-strong:rgba(42,36,28,0.42);
+    --serif:'EB Garamond',Georgia,'Times New Roman',serif;
+    --caps:'Cormorant SC','EB Garamond',Georgia,serif;
+    --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   }
   *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
   html,body{height:100%;}
   body{
     margin:0;
-    background:var(--ink);
-    color:var(--text);
-    font-family:'Inter',sans-serif;
+    height:100vh;
+    height:100dvh;
     display:flex;
     flex-direction:column;
-    min-height:100vh;
+    overflow:hidden;
+    background:var(--ink);
+    color:var(--text);
+    font-family:var(--sans);
+    -webkit-text-size-adjust:100%;
   }
-  a{color:inherit;}
+  button,input,select{font-family:var(--sans);}
+  button{touch-action:manipulation;}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  .pane :focus-visible{outline-color:var(--rubric);}
+  .sr-only{
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0;
+  }
 
-  header.topbar{
+  /* ---------- Top bar ---------- */
+  .topbar{
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    gap:10px 18px;
+    padding:12px 22px;
+    padding-left:max(22px,env(safe-area-inset-left));
+    padding-right:max(22px,env(safe-area-inset-right));
     background:var(--ink);
     color:var(--parchment);
-    padding:14px 22px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:16px;
     border-bottom:1px solid rgba(173,138,84,0.35);
-    flex-wrap:wrap;
   }
-  .brand{
-    display:flex;
-    align-items:baseline;
-    gap:10px;
-  }
+  .brand{display:flex; align-items:baseline; gap:10px; margin-right:auto;}
   .brand .mark{
-    font-family:'Cormorant SC',serif;
-    font-size:26px;
-    font-weight:700;
-    letter-spacing:0.06em;
-    color:var(--gold);
+    font-family:var(--caps); font-size:26px; font-weight:700; line-height:1;
+    letter-spacing:0.06em; color:var(--gold);
   }
-  .brand .sub{
-    font-size:12px;
-    letter-spacing:0.14em;
-    text-transform:uppercase;
-    color:rgba(242,233,216,0.55);
+  .brand .sub{font-size:13px; color:rgba(242,233,216,0.68);}
+  .top-btn{
+    display:inline-flex; align-items:center; gap:8px;
+    min-height:38px; padding:0 13px;
+    background:transparent; color:var(--parchment);
+    border:1px solid rgba(242,233,216,0.35); border-radius:3px;
+    font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;
   }
-  .top-controls{
-    display:flex;
-    align-items:center;
-    gap:14px;
-    flex-wrap:wrap;
-  }
-  .key-row{
-    display:flex;
-    align-items:center;
-    gap:8px;
-    font-size:13px;
-  }
-  .key-row input[type="password"], .key-row input[type="text"]{
-    background:var(--ink-soft);
-    border:1px solid rgba(173,138,84,0.4);
-    color:var(--parchment);
-    padding:7px 10px;
-    border-radius:3px;
-    font-family:'Inter',sans-serif;
-    font-size:13px;
-    width:220px;
-  }
-  .key-row input::placeholder{color:rgba(242,233,216,0.4);}
-  .btn{
-    background:var(--gold);
-    color:var(--ink);
-    border:none;
-    padding:7px 14px;
-    border-radius:3px;
-    font-family:'Inter',sans-serif;
-    font-weight:600;
-    font-size:13px;
-    cursor:pointer;
-    letter-spacing:0.02em;
-  }
-  .btn:hover{background:#c29b5f;}
-  .btn:focus-visible, input:focus-visible, select:focus-visible, .book-link:focus-visible, .ch-chip:focus-visible{
-    outline:2px solid var(--gold);
-    outline-offset:2px;
-  }
-  .btn-ghost{
-    background:transparent;
-    border:1px solid rgba(242,233,216,0.35);
-    color:var(--parchment);
-  }
-  .btn-ghost:hover{border-color:var(--gold); color:var(--gold);}
-  .btn-ghost.active{background:var(--gold); color:var(--ink); border-color:var(--gold);}
-  .key-status{font-size:12px; color:rgba(242,233,216,0.5); min-width:70px;}
-  .key-status.ok{color:#8FBF8A;}
-  .key-status.err{color:#D98C7B;}
+  .top-btn:hover{border-color:var(--gold); color:var(--gold-light);}
+  #books-btn{display:none;}
+  .dot{width:8px; height:8px; border-radius:50%; background:rgba(242,233,216,0.35);}
+  .dot.ok{background:#8FBF8A;}
+  .dot.err{background:#E08A76;}
 
+  .seg{display:inline-flex; border:1px solid rgba(242,233,216,0.35); border-radius:3px; overflow:hidden;}
+  .seg button{
+    min-height:36px; padding:0 13px;
+    background:transparent; color:var(--parchment);
+    border:0; border-left:1px solid rgba(242,233,216,0.22);
+    font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  .seg button:first-child{border-left:0;}
+  .seg button:hover{color:var(--gold-light);}
+  .seg button[aria-pressed="true"]{background:var(--gold); color:var(--ink);}
+  .seg button:focus-visible{outline-offset:-3px; outline-color:var(--parchment);}
+
+  /* ---------- Shell and book list ---------- */
   .shell{
-    flex:1;
+    flex:1; min-height:0;
     display:flex;
-    min-height:0;
-    max-width:1400px;
-    width:100%;
-    margin:0 auto;
+    width:100%; max-width:1400px; margin:0 auto;
     background:var(--parchment);
   }
-
-  nav.sidebar{
-    width:250px;
-    flex-shrink:0;
-    background:var(--ink-soft);
-    color:var(--parchment);
+  .sidebar{
+    width:250px; flex-shrink:0;
     overflow-y:auto;
+    background:var(--ink-soft); color:var(--parchment);
     border-right:1px solid rgba(173,138,84,0.3);
   }
-  .testament-label{
-    font-family:'Cormorant SC',serif;
-    font-size:13px;
-    letter-spacing:0.18em;
-    text-transform:uppercase;
-    color:var(--gold);
-    padding:16px 18px 6px;
+  .side-top{display:none; padding:12px 18px; border-bottom:1px solid rgba(242,233,216,0.1);}
+  .side-top p{margin:0 0 8px; font-size:13px; color:rgba(242,233,216,0.75);}
+  body[data-mode="two"] .side-top{display:block;}
+  .side-top .seg{display:flex;}
+  .side-top .seg button{flex:1;}
+  .testament{
+    margin:0; padding:16px 18px 6px;
+    font-family:var(--caps); font-size:16px; font-weight:700; letter-spacing:0.04em;
+    color:var(--gold-light);
   }
-  details.book{
-    border-bottom:1px solid rgba(242,233,216,0.06);
-  }
+  details.book{border-bottom:1px solid rgba(242,233,216,0.06);}
   details.book summary{
-    list-style:none;
-    cursor:pointer;
-    padding:9px 18px;
-    font-family:'EB Garamond', serif;
-    font-size:16px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 18px; list-style:none; cursor:pointer;
+    font-family:var(--serif); font-size:17px;
   }
   details.book summary::-webkit-details-marker{display:none;}
   details.book summary:hover{background:rgba(242,233,216,0.06);}
-  details.book summary .num{
-    font-family:'Inter',sans-serif;
-    font-size:11px;
-    color:rgba(242,233,216,0.4);
-  }
-  details.book[open] summary{color:var(--gold);}
+  details.book summary:focus-visible{outline-offset:-2px;}
+  details.book summary .num{font-family:var(--sans); font-size:12px; color:rgba(242,233,216,0.55);}
+  details.book[open] summary, details.book.current summary{color:var(--gold-light);}
   .chapters{
-    display:flex;
-    flex-wrap:wrap;
-    gap:6px;
-    padding:4px 18px 12px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(36px,1fr)); gap:6px;
+    padding:4px 18px 14px;
   }
-  .ch-chip{
-    background:rgba(242,233,216,0.07);
-    border:1px solid rgba(242,233,216,0.12);
-    color:var(--parchment);
-    font-family:'Inter',sans-serif;
-    font-size:12px;
-    width:30px;
-    height:26px;
-    border-radius:3px;
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
+  .chip{
+    height:34px;
+    background:rgba(242,233,216,0.07); color:var(--parchment);
+    border:1px solid rgba(242,233,216,0.14); border-radius:3px;
+    font-size:13px; cursor:pointer;
   }
-  .ch-chip:hover{border-color:var(--gold); color:var(--gold);}
-  .ch-chip.active{background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:600;}
+  .chip:hover{border-color:var(--gold); color:var(--gold-light);}
+  .chip.active{background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:600;}
+  .backdrop{display:none;}
 
-  main.reading{
-    flex:1;
+  /* ---------- Panes ---------- */
+  .panes{flex:1; min-width:0; display:flex;}
+  .pane{
+    flex:1 1 0; min-width:0;
     overflow-y:auto;
-    padding:0;
-    display:flex;
-    justify-content:center;
+    padding:28px 40px 50px;
+    overscroll-behavior:contain;
   }
-  .page{
-    max-width:1180px;
-    width:100%;
-    padding:36px 40px 50px;
-  }
-  .panes{
-    display:grid;
-    grid-template-columns:1fr;
-    gap:0;
-  }
-  .panes.split{
-    grid-template-columns:1fr 1fr;
-    gap:40px;
-  }
-  .panes.split .pane{
-    position:relative;
-    max-height:calc(100vh - 210px);
-    overflow-y:auto;
-    padding-right:6px;
-  }
-  .panes.split .pane + .pane::before{
-    content:'';
-    position:absolute;
-    top:0;
-    bottom:0;
-    left:-20px;
-    width:1px;
-    background:var(--line);
-  }
-  .pane[hidden]{display:none;}
+  .pane + .pane{border-left:1px solid var(--line);}
+  .page{max-width:1080px; margin:0 auto;}
+  body[data-mode="read"] .page{max-width:700px;}
+  #pane-B{display:none;}
+  body[data-mode="two"] #pane-B{display:block;}
 
-  .ref-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:14px;
-    margin-bottom:6px;
-  }
+  .ref-row{display:flex; align-items:center; justify-content:space-between; gap:12px;}
   .reference{
-    font-family:'Cormorant SC',serif;
-    font-size:28px;
-    font-weight:700;
-    color:var(--rubric);
-    letter-spacing:0.02em;
+    margin:0;
+    font-family:var(--caps); font-size:32px; font-weight:700; line-height:1.1;
+    letter-spacing:0.02em; color:var(--rubric);
+    overflow-wrap:anywhere;
   }
-  .nav-arrows{display:flex; gap:8px;}
-  .nav-arrows button{
-    background:transparent;
-    border:1px solid var(--line);
-    color:var(--text);
-    width:32px;
-    height:32px;
-    border-radius:3px;
-    cursor:pointer;
-    font-size:15px;
+  .arrows{display:flex; gap:8px; flex-shrink:0;}
+  .arrow{
+    width:40px; height:40px;
+    background:transparent; color:var(--text);
+    border:1px solid var(--line-strong); border-radius:3px;
+    font-size:19px; line-height:1; cursor:pointer;
   }
-  .nav-arrows button:hover{border-color:var(--rubric); color:var(--rubric);}
-  .nav-arrows button:disabled{opacity:0.3; cursor:default;}
+  .arrow:hover:not(:disabled){border-color:var(--rubric); color:var(--rubric);}
+  .arrow:disabled{opacity:0.35; cursor:default;}
+  .flourish{display:block; width:100%; height:14px; margin:12px 0 16px; opacity:0.55;}
 
-  .flourish{
-    width:100%;
-    height:14px;
-    margin:12px 0 22px;
-    opacity:0.55;
-  }
-
-  .jump-row{
-    display:flex;
-    gap:8px;
-    margin-bottom:26px;
-  }
-  .jump-row input{
-    flex:1;
-    background:#fff;
-    border:1px solid var(--line);
-    padding:9px 12px;
-    border-radius:3px;
-    font-family:'Inter',sans-serif;
-    font-size:13px;
-    min-width:0;
-  }
-
-  .translation-row{
-    margin-bottom:14px;
-  }
-  .translation-row select{
-    background:#fff;
-    border:1px solid var(--line);
-    padding:7px 10px;
-    border-radius:3px;
-    font-family:'Inter',sans-serif;
-    font-size:12.5px;
-    color:var(--text);
-    cursor:pointer;
-  }
-
-  .passage-text{
-    font-family:'EB Garamond', serif;
-    font-size:19px;
-    line-height:1.75;
-    color:var(--text);
-  }
-  .passage-text .heading{
-    font-family:'Cormorant SC',serif;
-    font-size:15px;
-    letter-spacing:0.1em;
-    text-transform:uppercase;
-    color:var(--text-soft);
-    margin:26px 0 8px;
-  }
-  .passage-text .heading:first-child{margin-top:0;}
-  .passage-text sup.verse{
-    font-family:'Inter',sans-serif;
-    font-size:11px;
-    font-weight:600;
-    color:var(--rubric);
-    margin-right:2px;
-    vertical-align:super;
-  }
-  .passage-text p{margin:0 0 14px;}
-  .passage-text p:first-of-type::first-letter{
-    font-family:'Cormorant SC',serif;
-    font-size:46px;
-    font-weight:700;
-    color:var(--rubric);
-    float:left;
-    line-height:0.8;
-    padding:5px 7px 0 0;
-  }
-
-  .state-msg{
-    font-family:'Inter',sans-serif;
+  .controls{display:flex; gap:10px; margin-bottom:24px;}
+  .jump{flex:1; min-width:0; display:flex; gap:8px;}
+  .field{
+    min-width:0; height:42px; padding:0 12px;
+    background:#fff; color:var(--text);
+    border:1px solid var(--line-strong); border-radius:3px;
     font-size:14px;
-    color:var(--text-soft);
-    padding:20px 0;
   }
-  .state-msg.error{color:var(--rubric);}
-  .state-msg a{color:var(--rubric); text-decoration:underline;}
+  .jump .field{flex:1; width:100%;}
+  .field::placeholder{color:#756A58; opacity:1;}
+  select.field{cursor:pointer; text-overflow:ellipsis;}
+  .controls select.field{flex:0 1 270px;}
+  .btn{
+    min-height:42px; padding:0 16px;
+    background:var(--rubric); color:#fff;
+    border:1px solid var(--rubric); border-radius:3px;
+    font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .btn:hover{background:#8A3025; border-color:#8A3025;}
+  .btn.line{background:transparent; color:var(--rubric);}
+  .btn.line:hover{background:rgba(162,59,46,0.08);}
 
-  .copyright{
-    margin-top:40px;
-    padding-top:18px;
-    border-top:1px solid var(--line);
-    font-family:'Inter',sans-serif;
-    font-size:11.5px;
-    line-height:1.6;
+  /* Column headings stay visible while comparing */
+  .cols{display:none;}
+  body[data-mode="compare"] #pane-A .controls select{display:none;}
+  body[data-mode="compare"] #pane-A .controls{margin-bottom:12px;}
+  body[data-mode="compare"] #pane-A .jump{max-width:440px;}
+  body[data-mode="two"] .controls select.field{flex-basis:190px;}
+  body[data-mode="compare"] .cols{
+    display:grid; grid-template-columns:1fr 1fr; gap:28px;
+    position:sticky; top:-28px; z-index:2;
+    margin:0 -8px 4px; padding:10px 8px 10px 48px;
+    background:var(--parchment);
+    border-bottom:1px solid var(--line-strong);
+  }
+  .cols select{width:100%; font-weight:600;}
+
+  /* ---------- Scripture ---------- */
+  .body{transition:opacity 0.15s ease;}
+  .body.busy{opacity:0.45;}
+  .scripture{font-family:var(--serif); font-size:20px; line-height:1.7; color:var(--text); overflow-wrap:break-word;}
+  .scripture p{margin:0 0 14px;}
+  .scripture h3{
+    margin:28px 0 8px;
+    font-family:var(--serif); font-size:20px; font-style:italic; font-weight:500; line-height:1.35;
     color:var(--text-soft);
   }
+  .scripture h3:first-child{margin-top:0;}
+  .title-line{display:block; font-style:italic; color:var(--text-soft);}
+  .vn{
+    font-family:var(--sans); font-size:11px; font-weight:600; line-height:0;
+    color:var(--rubric); margin-right:3px; vertical-align:super;
+  }
+  .indent{display:inline-block; width:1.6em;}
+  .divine-name,.small-caps{font-variant:small-caps;}
+  .scripture p.opening::first-letter{
+    float:left;
+    font-family:var(--caps); font-size:62px; font-weight:700; line-height:0.74;
+    padding:7px 8px 0 0; color:var(--rubric);
+  }
 
-  .sidebar-toggle{display:none;}
-  @media (max-width: 900px){
-    .panes.split{grid-template-columns:1fr; gap:0;}
-    .panes.split .pane + .pane{
-      border-top:1px solid var(--line);
-      margin-top:26px;
-      padding-top:26px;
-    }
-    .panes.split .pane + .pane::before{
-      display:none;
-    }
-    .panes.split .pane{
-      max-height:60vh;
-      overflow-y:auto;
-    }
+  table.verses{width:100%; border-collapse:collapse; table-layout:fixed;}
+  table.verses col.n{width:40px;}
+  table.verses th.n{
+    padding:13px 0; text-align:left; vertical-align:top;
+    font-family:var(--sans); font-size:12px; font-weight:600; line-height:26px; color:var(--rubric);
   }
-  @media (max-width: 800px){
-    .shell{flex-direction:column;}
-    nav.sidebar{
-      width:100%;
-      max-height:0;
-      overflow:hidden;
-      transition:max-height 0.25s ease;
-      border-right:none;
-      border-bottom:1px solid rgba(173,138,84,0.3);
-    }
-    nav.sidebar.open{max-height:70vh; overflow-y:auto;}
-    .sidebar-toggle{
-      display:block;
-      width:100%;
-      text-align:left;
-      background:var(--ink-soft);
-      color:var(--parchment);
-      border:none;
-      padding:10px 18px;
-      font-family:'Inter',sans-serif;
-      font-size:13px;
-      cursor:pointer;
-    }
-    .page{padding:24px 18px 44px;}
-    .key-row input[type="password"]{width:140px;}
+  table.verses td{padding:10px 14px; vertical-align:top; line-height:1.55;}
+  table.verses td:nth-child(2){padding-left:0;}
+  table.verses td:last-child{padding-right:0;}
+  table.verses tbody tr + tr > *{border-top:1px solid var(--line);}
+  table.verses td .vn{display:none;}
+  .absent{font-family:var(--sans); font-size:13px; color:var(--text-soft);}
+
+  /* ---------- Messages, footers ---------- */
+  .msg{
+    margin:0 0 18px; padding:14px 16px;
+    background:var(--parchment-deep); border-radius:3px;
+    font-size:14px; line-height:1.55; color:var(--text);
   }
-  @media (prefers-reduced-motion: reduce){
-    nav.sidebar{transition:none;}
+  .msg p{margin:0;}
+  .msg .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .msg a,.notice a{color:var(--rubric);}
+  .loading{padding:16px 0; font-size:14px; color:var(--text-soft);}
+  .cite{margin:16px 0 0; font-size:13px; color:var(--text-soft);}
+  .more{margin-top:18px;}
+  .foot-nav{
+    display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin-top:30px; padding-top:18px; border-top:1px solid var(--line);
+  }
+  .foot-nav button:only-child[data-dir="1"]{margin-left:auto;}
+  .notice{margin-top:26px; font-size:12px; line-height:1.6; color:var(--text-soft);}
+  .notice p{margin:0 0 8px;}
+
+  /* ---------- Key dialog ---------- */
+  dialog{
+    width:min(440px,calc(100vw - 32px)); padding:24px;
+    background:var(--parchment); color:var(--text);
+    border:1px solid var(--gold); border-radius:4px;
+  }
+  dialog::backdrop{background:rgba(14,19,26,0.66);}
+  dialog h2{margin:0 0 8px; font-family:var(--caps); font-size:26px; line-height:1.1; color:var(--rubric);}
+  dialog p{margin:0 0 16px; font-size:14px; line-height:1.55;}
+  dialog a{color:var(--rubric);}
+  dialog label.lab{display:block; margin-bottom:6px; font-size:13px; font-weight:600;}
+  dialog .field{width:100%;}
+  .check{display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; font-size:14px; line-height:1.45; cursor:pointer;}
+  .check input{width:18px; height:18px; margin:1px 0 0; accent-color:var(--rubric); flex-shrink:0;}
+  #key-msg{min-height:22px; margin:10px 0; font-size:14px;}
+  #key-msg.err{color:var(--rubric); font-weight:600;}
+  .dlg-acts{display:flex; flex-wrap:wrap; gap:8px;}
+
+  /* ---------- Tablets and phones ---------- */
+  @media (max-width:1000px){
+    .pane{padding:24px 24px 44px;}
+    body[data-mode="compare"] .cols{top:-24px;}
+    body[data-mode="two"] .controls{flex-direction:column;}
+    body[data-mode="two"] .controls select.field{flex:none; width:100%;}
+  }
+  @media (max-width:800px){
+    .topbar{flex-wrap:wrap; padding:8px 14px 10px;}
+    .brand .sub{display:none;}
+    .brand{margin:0 auto;}
+    #books-btn{display:inline-flex;}
+    .top-btn{min-height:44px;}
+    #mode{order:9; flex:1 0 100%;}
+    #mode button{flex:1; min-height:42px; padding:0 6px;}
+
+    .sidebar{
+      position:fixed; z-index:20; top:0; bottom:0; left:0;
+      width:min(330px,86vw);
+      padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+      transform:translateX(-100%); visibility:hidden;
+      transition:transform 0.2s ease, visibility 0s 0.2s;
+    }
+    .drawer-open .sidebar{transform:none; visibility:visible; transition:transform 0.2s ease;}
+    .drawer-open .backdrop{display:block; position:fixed; inset:0; z-index:19; background:rgba(14,19,26,0.6);}
+    details.book summary{min-height:46px;}
+    .chapters{grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:8px;}
+    .chip{height:44px; font-size:15px;}
+
+    .field{height:44px; font-size:16px;} /* 16px stops iPhone zooming in on focus */
+    .btn{min-height:44px;}
+    .arrow{width:44px; height:44px;}
+  }
+  @media (max-width:640px){
+    .pane{padding:16px 16px calc(36px + env(safe-area-inset-bottom));}
+    .reference{font-size:27px;}
+    .flourish{display:none;}
+    .ref-row{margin-bottom:12px;}
+    .controls{margin-bottom:18px;}
+    .scripture{font-size:19px; line-height:1.6;}
+
+    body[data-mode="read"] .controls{flex-direction:column;}
+    body[data-mode="read"] .controls select.field{flex:none; width:100%;}
+
+    body[data-mode="compare"] #pane-A .jump{max-width:none;}
+    body[data-mode="compare"] .cols{top:-16px; gap:14px; padding:8px;}
+    table.verses{display:block;}
+    table.verses thead,table.verses colgroup{display:none;}
+    table.verses tbody{display:block;}
+    table.verses tr{display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:10px 0;}
+    table.verses tr.solo{grid-template-columns:1fr;}
+    table.verses th.n{display:none;}
+    table.verses td,table.verses td:nth-child(2),table.verses td:last-child{padding:0; min-width:0; font-size:17px; line-height:1.45;}
+    table.verses td .vn{display:inline;}
+    table.verses tbody tr + tr > *{border-top:0;}
+    table.verses tbody tr + tr{border-top:1px solid var(--line);}
+    table.verses td br{display:none;}
+    table.verses td .indent{display:none;}
+
+    body[data-mode="two"] .pane{padding-left:12px; padding-right:12px;}
+    body[data-mode="two"] .ref-row{display:block; margin-bottom:10px;}
+    body[data-mode="two"] .reference{font-size:21px; min-height:46px; display:flex; align-items:center;}
+    body[data-mode="two"] .arrows{margin-top:4px;}
+    body[data-mode="two"] .arrow{flex:1;}
+    body[data-mode="two"] .controls{gap:8px;}
+    body[data-mode="two"] .jump{gap:6px;}
+    body[data-mode="two"] .jump .field{padding:0 8px;}
+    body[data-mode="two"] .jump .btn{padding:0 10px;}
+    body[data-mode="two"] .controls select.field{padding:0 6px;}
+    body[data-mode="two"] .scripture{font-size:17px; line-height:1.5;}
+    body[data-mode="two"] .scripture p.opening::first-letter{font-size:50px; padding:5px 6px 0 0;}
+    body[data-mode="two"] .msg{padding:12px;}
+    body[data-mode="two"] .foot-nav{flex-direction:column;}
+    body[data-mode="two"] .foot-nav button:only-child[data-dir="1"]{margin-left:0;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sidebar,.body{transition:none !important;}
   }
 </style>
 </head>
-<body>
+<body data-mode="compare">
 
 <header class="topbar">
-  <div class="brand">
-    <span class="mark">Codex</span>
-    <span class="sub">ESV Reader</span>
+  <button class="top-btn" id="books-btn" type="button" aria-expanded="false" aria-controls="sidebar">Books</button>
+  <div class="brand"><span class="mark">Codex</span><span class="sub">Side-by-side Bible</span></div>
+  <div class="seg" id="mode" role="group" aria-label="View">
+    <button type="button" data-mode="read" aria-pressed="false">Read</button>
+    <button type="button" data-mode="compare" aria-pressed="true">Compare</button>
+    <button type="button" data-mode="two" aria-pressed="false">Two passages</button>
   </div>
-  <div class="top-controls">
-    <button class="btn-ghost btn" id="split-toggle">Compare two passages</button>
-    <div class="key-row">
-      <input id="api-key" type="password" placeholder="ESV API key" autocomplete="off">
-      <button class="btn" id="save-key">Use key</button>
-      <span class="key-status" id="key-status">no key set</span>
-    </div>
-  </div>
+  <button class="top-btn" id="key-btn" type="button"><span class="dot" id="key-dot"></span>ESV key</button>
 </header>
 
 <div class="shell">
-  <button class="sidebar-toggle" id="sidebar-toggle">☰ Books</button>
-  <nav class="sidebar" id="sidebar"></nav>
-
-  <main class="reading">
-    <div class="page">
-      <div class="panes" id="panes">
-
-        <div class="pane" id="pane-A">
-          <div class="ref-row">
-            <div class="reference" id="reference-A">Select a book</div>
-            <div class="nav-arrows">
-              <button data-pane="A" data-dir="-1" class="prev-ch" title="Previous chapter" aria-label="Previous chapter">‹</button>
-              <button data-pane="A" data-dir="1" class="next-ch" title="Next chapter" aria-label="Next chapter">›</button>
-            </div>
-          </div>
-          <svg class="flourish" viewBox="0 0 600 14" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="7" x2="260" y2="7" stroke="#AD8A54" stroke-width="1"/>
-            <circle cx="300" cy="7" r="3.5" fill="#AD8A54"/>
-            <line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54" stroke-width="1"/>
-          </svg>
-          <div class="translation-row">
-            <select data-pane="A" class="translation-select" aria-label="Translation for pane A">
-              <option value="esv">ESV (English Standard Version)</option>
-              <option value="kjv">KJV (King James Version)</option>
-              <option value="asv">ASV (American Standard Version, 1901)</option>
-              <option value="web">WEB (World English Bible)</option>
-              <option value="ylt">YLT (Young's Literal Translation)</option>
-              <option value="darby">Darby Translation</option>
-              <option value="bbe">BBE (Bible in Basic English)</option>
-            </select>
-          </div>
-          <div class="jump-row">
-            <input data-pane="A" class="jump-input" type="text" placeholder="Jump to a passage, e.g. John 3:16 or Romans 8">
-            <button data-pane="A" class="btn-ghost btn jump-btn">Go</button>
-          </div>
-          <div class="passage-text" id="passage-text-A">
-            <p class="state-msg">
-              Enter your free ESV API key above (get one at
-              <a href="https://api.esv.org" target="_blank" rel="noopener">api.esv.org</a>),
-              then choose a book and chapter from the list to the left — or use the jump box.
-              The key is kept only in this browser tab and is never saved or sent anywhere but Crossway's API.
-            </p>
-          </div>
-        </div>
-
-        <div class="pane" id="pane-B" hidden>
-          <div class="ref-row">
-            <div class="reference" id="reference-B">Select a passage</div>
-            <div class="nav-arrows">
-              <button data-pane="B" data-dir="-1" class="prev-ch" title="Previous chapter" aria-label="Previous chapter">‹</button>
-              <button data-pane="B" data-dir="1" class="next-ch" title="Next chapter" aria-label="Next chapter">›</button>
-            </div>
-          </div>
-          <svg class="flourish" viewBox="0 0 600 14" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="7" x2="260" y2="7" stroke="#AD8A54" stroke-width="1"/>
-            <circle cx="300" cy="7" r="3.5" fill="#AD8A54"/>
-            <line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54" stroke-width="1"/>
-          </svg>
-          <div class="translation-row">
-            <select data-pane="B" class="translation-select" aria-label="Translation for pane B">
-              <option value="esv">ESV (English Standard Version)</option>
-              <option value="kjv">KJV (King James Version)</option>
-              <option value="asv">ASV (American Standard Version, 1901)</option>
-              <option value="web">WEB (World English Bible)</option>
-              <option value="ylt">YLT (Young's Literal Translation)</option>
-              <option value="darby">Darby Translation</option>
-              <option value="bbe">BBE (Bible in Basic English)</option>
-            </select>
-          </div>
-          <div class="jump-row">
-            <input data-pane="B" class="jump-input" type="text" placeholder="Jump to a second passage to compare">
-            <button data-pane="B" class="btn-ghost btn jump-btn">Go</button>
-          </div>
-          <div class="passage-text" id="passage-text-B">
-            <p class="state-msg">Use the jump box above to load a second passage here.</p>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="copyright" id="copyright">
-        Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®),
-        copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission.
-        All rights reserved. ESV Text Edition: 2016. Retrieved via the official ESV API.
+  <div class="backdrop" id="backdrop"></div>
+  <nav class="sidebar" id="sidebar" aria-label="Books of the Bible">
+    <div class="side-top">
+      <p id="target-label">Open chapters in</p>
+      <div class="seg" id="target" role="group" aria-labelledby="target-label">
+        <button type="button" data-pane="A" aria-pressed="true">Left</button>
+        <button type="button" data-pane="B" aria-pressed="false">Right</button>
       </div>
     </div>
+  </nav>
+
+  <main class="panes">
+    <section class="pane" id="pane-A" data-pane="A" aria-labelledby="ref-A">
+      <div class="page">
+        <div class="ref-row">
+          <h1 class="reference" id="ref-A" aria-live="polite"></h1>
+          <div class="arrows">
+            <button class="arrow" type="button" data-dir="-1" aria-label="Previous chapter">‹</button>
+            <button class="arrow" type="button" data-dir="1" aria-label="Next chapter">›</button>
+          </div>
+        </div>
+        <svg class="flourish" viewBox="0 0 600 14" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <line x1="0" y1="7" x2="260" y2="7" stroke="#AD8A54"/><circle cx="300" cy="7" r="3.5" fill="#AD8A54"/><line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54"/>
+        </svg>
+        <div class="controls">
+          <form class="jump" autocomplete="off">
+            <input class="field" type="text" aria-label="Go to a passage" placeholder="John 3:16 or Ps 23" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go">
+            <button class="btn" type="submit">Go</button>
+          </form>
+          <select class="field tr" data-tr="A" aria-label="Translation"></select>
+        </div>
+        <div class="cols">
+          <select class="field tr" data-tr="A" aria-label="Left translation"></select>
+          <select class="field tr" data-tr="B" aria-label="Right translation"></select>
+        </div>
+        <div class="body" id="body-A"></div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-B" data-pane="B" aria-labelledby="ref-B">
+      <div class="page">
+        <div class="ref-row">
+          <h2 class="reference" id="ref-B" aria-live="polite"></h2>
+          <div class="arrows">
+            <button class="arrow" type="button" data-dir="-1" aria-label="Previous chapter">‹</button>
+            <button class="arrow" type="button" data-dir="1" aria-label="Next chapter">›</button>
+          </div>
+        </div>
+        <svg class="flourish" viewBox="0 0 600 14" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <line x1="0" y1="7" x2="260" y2="7" stroke="#AD8A54"/><circle cx="300" cy="7" r="3.5" fill="#AD8A54"/><line x1="340" y1="7" x2="600" y2="7" stroke="#AD8A54"/>
+        </svg>
+        <div class="controls">
+          <form class="jump" autocomplete="off">
+            <input class="field" type="text" aria-label="Go to a second passage" placeholder="Rom 8:28" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go">
+            <button class="btn" type="submit">Go</button>
+          </form>
+          <select class="field tr" data-tr="B" aria-label="Translation of the second passage"></select>
+        </div>
+        <div class="body" id="body-B"></div>
+      </div>
+    </section>
   </main>
 </div>
 
+<dialog id="key-dialog" aria-labelledby="key-title">
+  <form id="key-form" autocomplete="off">
+    <h2 id="key-title">ESV key</h2>
+    <p>Only the ESV needs a key. Get one free at <a href="https://api.esv.org" target="_blank" rel="noopener">api.esv.org</a>. It is sent to Crossway’s ESV service and nowhere else.</p>
+    <label class="lab" for="key-input">Your key</label>
+    <input class="field" id="key-input" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label class="check"><input type="checkbox" id="key-remember"> <span>Remember it in this browser. Leave this off on a shared device.</span></label>
+    <div id="key-msg" role="status"></div>
+    <div class="dlg-acts">
+      <button class="btn" type="submit" id="key-save">Save key</button>
+      <button class="btn line" type="button" id="key-forget">Forget key</button>
+      <button class="btn line" type="button" id="key-close">Close</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
-const BOOKS = [
-  ["Old Testament", [
-    ["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],
-    ["Joshua",24],["Judges",21],["Ruth",4],["1 Samuel",31],["2 Samuel",24],
-    ["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],
-    ["Nehemiah",13],["Esther",10],["Job",42],["Psalms",150],["Proverbs",31],
-    ["Ecclesiastes",12],["Song of Solomon",8],["Isaiah",66],["Jeremiah",52],["Lamentations",5],
-    ["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],
-    ["Obadiah",1],["Jonah",4],["Micah",7],["Nahum",3],["Habakkuk",3],
-    ["Zephaniah",3],["Haggai",2],["Zechariah",14],["Malachi",4]
-  ]],
-  ["New Testament", [
-    ["Matthew",28],["Mark",16],["Luke",24],["John",21],["Acts",28],
-    ["Romans",16],["1 Corinthians",16],["2 Corinthians",13],["Galatians",6],["Ephesians",6],
-    ["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],["1 Timothy",6],
-    ["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],
-    ["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],["3 John",1],
-    ["Jude",1],["Revelation",22]
-  ]]
+'use strict';
+
+/* ============================================================
+   Books: [id, name, chapters, short forms]
+   The ids are the ones bible-api.com uses.
+   ============================================================ */
+const OT = [
+  ['GEN','Genesis',50,'gen ge gn'],['EXO','Exodus',40,'exod exo ex'],['LEV','Leviticus',27,'lev lv'],
+  ['NUM','Numbers',36,'num nu nm'],['DEU','Deuteronomy',34,'deut deu dt'],['JOS','Joshua',24,'josh jos'],
+  ['JDG','Judges',21,'judg jdg jdgs'],['RUT','Ruth',4,'rut rth ru'],['1SA','1 Samuel',31,'sam sa sm'],
+  ['2SA','2 Samuel',24,'sam sa sm'],['1KI','1 Kings',22,'kgs kin ki'],['2KI','2 Kings',25,'kgs kin ki'],
+  ['1CH','1 Chronicles',29,'chron chr ch'],['2CH','2 Chronicles',36,'chron chr ch'],['EZR','Ezra',10,'ezr'],
+  ['NEH','Nehemiah',13,'neh ne'],['EST','Esther',10,'esth est'],['JOB','Job',42,'jb'],
+  ['PSA','Psalms',150,'psalm psa pss ps'],['PRO','Proverbs',31,'prov pro prv pr'],['ECC','Ecclesiastes',12,'eccles eccl ecc ec'],
+  ['SNG','Song of Solomon',8,'song_of_songs song songs sos sng canticles'],['ISA','Isaiah',66,'isa is'],['JER','Jeremiah',52,'jer je'],
+  ['LAM','Lamentations',5,'lam la'],['EZK','Ezekiel',48,'ezek eze ezk'],['DAN','Daniel',12,'dan dn da'],
+  ['HOS','Hosea',14,'hos ho'],['JOL','Joel',3,'jol jl'],['AMO','Amos',9,'amo am'],
+  ['OBA','Obadiah',1,'obad oba ob'],['JON','Jonah',4,'jon jnh'],['MIC','Micah',7,'mic mc'],
+  ['NAM','Nahum',3,'nah nam na'],['HAB','Habakkuk',3,'hab hb'],['ZEP','Zephaniah',3,'zeph zep zp'],
+  ['HAG','Haggai',2,'hag hg'],['ZEC','Zechariah',14,'zech zec zc'],['MAL','Malachi',4,'mal ml']
 ];
+const NT = [
+  ['MAT','Matthew',28,'matt mat mt'],['MRK','Mark',16,'mrk mk mr'],['LUK','Luke',24,'luk lk lu'],
+  ['JHN','John',21,'jhn joh jn'],['ACT','Acts',28,'act ac'],['ROM','Romans',16,'rom ro rm'],
+  ['1CO','1 Corinthians',16,'cor co'],['2CO','2 Corinthians',13,'cor co'],['GAL','Galatians',6,'gal ga'],
+  ['EPH','Ephesians',6,'ephes eph'],['PHP','Philippians',4,'phil php pp'],['COL','Colossians',4,'col'],
+  ['1TH','1 Thessalonians',5,'thess thes th'],['2TH','2 Thessalonians',3,'thess thes th'],['1TI','1 Timothy',6,'tim ti tm'],
+  ['2TI','2 Timothy',4,'tim ti tm'],['TIT','Titus',3,'tit'],['PHM','Philemon',1,'philem phlm phm pm'],
+  ['HEB','Hebrews',13,'heb'],['JAS','James',5,'jas jam jm'],['1PE','1 Peter',5,'pet pe pt'],
+  ['2PE','2 Peter',3,'pet pe pt'],['1JN','1 John',5,'jhn joh jn jo'],['2JN','2 John',1,'jhn joh jn jo'],
+  ['3JN','3 John',1,'jhn joh jn jo'],['JUD','Jude',1,'jd'],['REV','Revelation',22,'rev rv re revelations']
+];
+const BOOKS = [...OT, ...NT].map(([id, name, chapters, short], i) => ({ id, name, chapters, short, i }));
+const byId = new Map(BOOKS.map(b => [b.id, b]));
 
 const TRANSLATIONS = {
-  esv:   { label: 'ESV', name: 'English Standard Version', source: 'esv' },
-  kjv:   { label: 'KJV', name: 'King James Version', source: 'bible-api' },
-  asv:   { label: 'ASV', name: 'American Standard Version (1901)', source: 'bible-api' },
-  web:   { label: 'WEB', name: 'World English Bible', source: 'bible-api' },
-  ylt:   { label: 'YLT', name: "Young's Literal Translation", source: 'bible-api' },
-  darby: { label: 'Darby', name: 'Darby Translation', source: 'bible-api' },
-  bbe:   { label: 'BBE', name: 'Bible in Basic English', source: 'bible-api' }
+  kjv:   { label:'KJV',   name:'King James Version' },
+  web:   { label:'WEB',   name:'World English Bible' },
+  bsb:   { label:'BSB',   name:'Berean Standard Bible' },
+  esv:   { label:'ESV',   name:'English Standard Version' },
+  asv:   { label:'ASV',   name:'American Standard Version (1901)' },
+  darby: { label:'Darby', name:'Darby Translation' },
+  bbe:   { label:'BBE',   name:'Bible in Basic English' }
 };
 
-let apiKey = "";
-let splitView = false;
-const state = {
-  A: { book: null, chapter: null, translation: 'esv' },
-  B: { book: null, chapter: null, translation: 'esv' }
+/* ============================================================
+   Small helpers
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Builds elements from text, never from HTML strings, so nothing typed or fetched can run.
+function el(tag, props, ...kids){
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})){
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) node.setAttribute(k, v);
+  }
+  node.append(...kids.filter(k => k !== null && k !== undefined));
+  return node;
+}
+const link = (href, text) => el('a', { href, target:'_blank', rel:'noopener' }, text);
+
+// Storage can be blocked (private browsing) or full. The app works without it.
+const store = {
+  get(k){ try { return localStorage.getItem('codex:' + k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem('codex:' + k, v); return true; } catch { return false; } },
+  del(k){ try { localStorage.removeItem('codex:' + k); } catch {} }
 };
 
-const sidebar = document.getElementById('sidebar');
-const keyStatus = document.getElementById('key-status');
-const panesEl = document.getElementById('panes');
-const paneB = document.getElementById('pane-B');
-const splitToggle = document.getElementById('split-toggle');
-
-function buildSidebar(){
-  BOOKS.forEach(([testament, books]) => {
-    const label = document.createElement('div');
-    label.className = 'testament-label';
-    label.textContent = testament;
-    sidebar.appendChild(label);
-
-    books.forEach(([name, chapters]) => {
-      const details = document.createElement('details');
-      details.className = 'book';
-      details.dataset.book = name;
-
-      const summary = document.createElement('summary');
-      summary.innerHTML = `<span>${name}</span><span class="num">${chapters}</span>`;
-      details.appendChild(summary);
-
-      const chWrap = document.createElement('div');
-      chWrap.className = 'chapters';
-      for (let c = 1; c <= chapters; c++){
-        const chip = document.createElement('button');
-        chip.className = 'ch-chip';
-        chip.textContent = c;
-        chip.addEventListener('click', () => loadPassage('A', name, c));
-        chWrap.appendChild(chip);
-      }
-      details.appendChild(chWrap);
-      sidebar.appendChild(details);
-    });
-  });
+/* ============================================================
+   Reading a typed reference
+   ============================================================ */
+const ALIASES = new Map();
+for (const b of BOOKS){
+  const num = /^[123] /.test(b.name) ? b.name.slice(0, 2) : '';
+  ALIASES.set(b.name.toLowerCase(), b);
+  for (const s of b.short.split(' ')) ALIASES.set(num + s.replace(/_/g, ' '), b);
 }
-buildSidebar();
 
-function setActiveChip(){
-  document.querySelectorAll('.ch-chip').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('details.book').forEach(el => el.open = false);
-  const cur = state.A;
-  if (!cur.book) return;
-  const details = sidebar.querySelector(`details.book[data-book="${CSS.escape(cur.book)}"]`);
-  if (details){
-    details.open = true;
-    const chips = details.querySelectorAll('.ch-chip');
-    const chip = chips[cur.chapter - 1];
-    if (chip){
-      chip.classList.add('active');
-      chip.scrollIntoView({block:'nearest'});
+function editDistance(a, b){
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++){
+    const next = [i];
+    for (let j = 1; j <= b.length; j++){
+      next[j] = Math.min(next[j-1] + 1, row[j] + 1, row[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
     }
+    row = next;
   }
+  return row[b.length];
 }
 
-function flatBooks(){
-  return BOOKS.flatMap(([, books]) => books.map(([name, chapters]) => ({name, chapters})));
+function findBook(text){
+  const q = text.toLowerCase().replace(/\s+/g, ' ').trim()
+    .replace(/^(?:first|1st|i) (?=[a-z])/, '1 ')
+    .replace(/^(?:second|2nd|ii) (?=[a-z])/, '2 ')
+    .replace(/^(?:third|3rd|iii) (?=[a-z])/, '3 ')
+    .replace(/^([123])(?=[a-z])/, '$1 ');
+  if (!q) return { options: [] };
+  if (ALIASES.has(q)) return { book: ALIASES.get(q) };
+  const starts = BOOKS.filter(b => b.name.toLowerCase().startsWith(q));
+  if (starts.length === 1) return { book: starts[0] };
+  if (starts.length) return { options: starts.slice(0, 4) };
+  const near = BOOKS.map(b => [editDistance(q, b.name.toLowerCase()), b])
+    .filter(([d]) => d <= (q.length > 5 ? 3 : 1)).sort((x, y) => x[0] - y[0]);
+  return { options: near.slice(0, 3).map(x => x[1]) };
 }
 
-function bookMeta(name){
-  for (const [, books] of BOOKS){
-    for (const [b, c] of books){
-      if (b.toLowerCase() === name.toLowerCase()) return { name: b, chapters: c };
-    }
+// "16-18,20" -> [[16,18],[20,20]], or null when it isn't a verse list
+function parseVerses(text){
+  const out = [];
+  for (const part of text.replace(/\s+/g, '').split(',')){
+    if (!part) continue;
+    const m = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) return null;
+    const from = +m[1], to = m[2] ? +m[2] : from;
+    if (from < 1 || to < from) return null;
+    out.push([from, to]);
   }
-  return null;
+  return out.length ? out : null;
 }
 
-document.getElementById('save-key').addEventListener('click', () => applyKey());
+function parseRef(raw){
+  const text = raw.trim()
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/(\d)\s*(?:verses?|vv?|vs)\.?\s*(\d)/gi, '$1:$2')
+    .replace(/\b(?:chapter|chap)\b\.?/gi, ' ')
+    .replace(/(\d)\s*[.;]\s*(\d)/g, '$1:$2')
+    .replace(/\./g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const m = text.match(/^((?:[123]\s*)?[a-z][a-z' ]*?)\s*(\d[\d:,\s-]*)?$/i);
+  if (!m) return { error: 'Type a book and chapter, such as John 3:16, Ps 23 or 1 Cor 13.' };
 
-function applyKey(){
-  const val = document.getElementById('api-key').value.trim();
-  if (!val){
-    keyStatus.textContent = 'no key set';
-    keyStatus.className = 'key-status';
-    return;
+  const rest = (m[2] || '').trim();
+  const { book, options } = findBook(m[1]);
+  if (!book){
+    return {
+      error: options.length ? `Which book did you mean by “${m[1].trim()}”?` : `There’s no book called “${m[1].trim()}”.`,
+      options, rest
+    };
   }
-  apiKey = val;
-  keyStatus.textContent = 'key set ✓';
-  keyStatus.className = 'key-status ok';
-  if (state.A.book) loadPassage('A', state.A.book, state.A.chapter);
-  if (state.B.book) loadPassage('B', state.B.book, state.B.chapter);
-}
+  if (!rest) return { book, ch: 1, vs: null };
 
-splitToggle.addEventListener('click', () => {
-  splitView = !splitView;
-  paneB.hidden = !splitView;
-  panesEl.classList.toggle('split', splitView);
-  splitToggle.classList.toggle('active', splitView);
-  splitToggle.textContent = splitView ? 'Single passage view' : 'Compare two passages';
-});
-
-document.querySelectorAll('.prev-ch, .next-ch').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const pane = btn.dataset.pane;
-    const dir = parseInt(btn.dataset.dir, 10);
-    const cur = state[pane];
-    if (!cur.book) return;
-    const meta = bookMeta(cur.book);
-    let { book, chapter } = cur;
-    chapter += dir;
-    const idx = flatBooks().findIndex(b => b.name.toLowerCase() === book.toLowerCase());
-    if (chapter < 1){
-      if (idx > 0){
-        book = flatBooks()[idx-1].name;
-        chapter = flatBooks()[idx-1].chapters;
-      } else return;
-    } else if (chapter > meta.chapters){
-      if (idx < flatBooks().length - 1){
-        book = flatBooks()[idx+1].name;
-        chapter = 1;
-      } else return;
-    }
-    loadPassage(pane, book, chapter);
-  });
-});
-
-document.querySelectorAll('.jump-btn').forEach(btn => {
-  btn.addEventListener('click', () => jumpToInput(btn.dataset.pane));
-});
-document.querySelectorAll('.jump-input').forEach(input => {
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') jumpToInput(input.dataset.pane);
-  });
-});
-
-function jumpToInput(pane){
-  const input = document.querySelector(`.jump-input[data-pane="${pane}"]`);
-  const raw = input.value.trim();
-  if (!raw) return;
-  const match = raw.match(/^(.*?)(?:\s+(\d+))?(?::(\d+(-\d+)?))?$/);
-  const nameGuess = (match && match[1] ? match[1] : raw).trim();
-  const meta = bookMeta(nameGuess);
-  if (!meta){
-    showMessage(pane, `Couldn't find a book matching "${nameGuess}". Try a name like "John" or "1 Corinthians".`, true);
-    return;
-  }
-  const chapter = match && match[2] ? parseInt(match[2], 10) : 1;
-  const verseRange = match && match[3] ? match[3] : null;
-  loadPassage(pane, meta.name, chapter, verseRange);
-}
-
-function showMessage(pane, msg, isError){
-  document.getElementById(`passage-text-${pane}`).innerHTML = `<p class="state-msg${isError ? ' error' : ''}">${msg}</p>`;
-}
-
-async function loadPassage(pane, book, chapter, verseRange){
-  const meta = bookMeta(book);
-  if (!meta) return;
-  if (chapter < 1) chapter = 1;
-  if (chapter > meta.chapters) chapter = meta.chapters;
-
-  state[pane] = { book: meta.name, chapter, translation: state[pane].translation };
-  if (pane === 'A') setActiveChip();
-  document.getElementById(`reference-${pane}`).textContent = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
-
-  showMessage(pane, 'Loading passage…', false);
-
-  const translation = state[pane].translation;
-  if (translation === 'esv'){
-    await fetchEsv(pane, meta, chapter, verseRange);
+  const oneAtATime = `This shows one chapter at a time. Try ${refLabel(book, Math.min(parseInt(rest, 10) || 1, book.chapters))}.`;
+  let ch, verses;
+  if (book.chapters === 1 && !rest.includes(':')){
+    ch = 1;                                  // "Jude 5" means verse 5
+    verses = rest === '1' ? '' : rest;
   } else {
-    await fetchOtherTranslation(pane, meta, chapter, verseRange, translation);
+    const r = rest.match(/^(\d+)\s*:?\s*(.*)$/);
+    ch = +r[1];
+    verses = r[2];
   }
-  updateCopyright();
+  if (ch < 1 || ch > book.chapters){
+    return { error: book.id === 'PSA' ? 'There are 150 psalms.' : book.chapters === 1 ? `${book.name} has only one chapter.` : `${book.name} has ${book.chapters} chapters.` };
+  }
+  if (!verses) return { book, ch, vs: null };
+  if (verses.includes(':') || verses.startsWith('-')) return { error: oneAtATime };
+  const vs = parseVerses(verses);
+  return vs ? { book, ch, vs } : { error: `“${verses}” isn’t a verse or a range of verses. Try 16 or 16-18.` };
 }
 
-async function fetchEsv(pane, meta, chapter, verseRange){
-  if (!apiKey){
-    showMessage(pane, 'Enter your ESV API key at the top of the page, then select a chapter again.', true);
-    return;
-  }
+const versesText = (vs, dash = '–') => vs ? vs.map(([a, b]) => a === b ? a : a + dash + b).join(',') : '';
+function refLabel(book, ch, vs){
+  const name = book.id === 'PSA' ? 'Psalm' : book.name;
+  return `${name} ${ch}${vs ? ':' + versesText(vs) : ''}`;
+}
 
-  const query = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
+/* ============================================================
+   Turning each service's answer into the same shape:
+   [{ n, heads:[{title,s}], para, t:[ {s,c} | {br,indent} | {p} | {h} ] }]
+   ============================================================ */
+function parseBibleApi(data, tr){
+  const verses = data.verses.map(v => {
+    let text = String(v.text || '');
+    // WEB marks lines of poetry with a line break and BSB with two or more.
+    // In the others a line break is a leftover from the source file.
+    const lines = (tr === 'web' ? text.split(/\n+/) : tr === 'bsb' ? text.split(/\n\s*\n+/) : [text])
+      .map(s => s.replace(/\n\s*—/g, '—').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const heads = [];
+    if (tr === 'bbe' && lines.length){        // BBE puts psalm titles in <angle brackets>
+      lines[0] = lines[0].replace(/^<([^>]+)>\s*/, (_, s) => { heads.push({ title: true, s }); return ''; });
+      if (!lines[0]) lines.shift();
+    }
+    const t = [];
+    lines.forEach((s, i) => { if (i) t.push({ br: true }); t.push({ s }); });
+    return { n: v.verse, heads, para: false, t };
+  }).filter(v => v.t.length || v.heads.length);
+
+  const poetic = verses.map(v => v.t.some(x => x.br));
+  verses.forEach((v, i) => { if (i < verses.length - 1 && (poetic[i] || poetic[i+1])) v.t.push({ br: true }); });
+  if (verses.length) verses[0].para = true;
+  return verses;
+}
+
+const KEEP_CLASSES = ['divine-name', 'small-caps'];
+function parseEsv(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  for (const a of doc.querySelectorAll('a.copyright')){     // the "(ESV)" tag; the page adds its own
+    const p = a.closest('p');
+    (p && p.textContent.trim().length < 12 ? p : a).remove();
+  }
+  const verses = [];
+  let cur = null, para = false, heads = [];
+
+  const addText = (raw, c) => {
+    let s = raw.replace(/[\s\u00a0]+/g, ' ');
+    if (!cur){
+      if (s.trim()) heads.push({ title: true, s: s.trim() });
+      return;
+    }
+    if (s.trim() && cur.t.length){
+      for (const h of heads) cur.t.push({ h });
+      if (heads.length || para) cur.t.push({ p: true });
+    }
+    if (s.trim()){ heads = []; para = false; }
+    const last = cur.t[cur.t.length - 1];
+    if (!last || last.s === undefined) s = s.trimStart();
+    if (s) cur.t.push({ s, c });
+  };
+
+  const walk = (node, c) => {
+    for (const kid of node.childNodes){
+      if (kid.nodeType === 3){ addText(kid.data, c); continue; }
+      if (kid.nodeType !== 1) continue;
+      const tag = kid.localName, cl = kid.classList;
+      if (tag === 'b' && (cl.contains('verse-num') || cl.contains('chapter-num'))){
+        const n = parseInt(kid.textContent.split(':').pop(), 10);   // "3:1" or "16"
+        if (n){
+          cur = { n, heads, para: para || !verses.length, t: [] };
+          verses.push(cur);
+          heads = []; para = false;
+        }
+      } else if (cl.contains('extra_text') || cl.contains('copyright') || cl.contains('footnotes') ||
+                 ['sup','small','script','style','audio','object'].includes(tag)){
+        continue;
+      } else if (/^h[1-6]$/.test(tag)){
+        const s = kid.textContent.replace(/[\s\u00a0]+/g, ' ').trim();
+        if (s) heads.push({ title: /psalm|title/.test(kid.className), s });
+      } else if (tag === 'br'){
+        if (cur) cur.t.push({ br: true });
+      } else {
+        if (tag === 'p') para = true;
+        const last = cur && cur.t[cur.t.length - 1];
+        if (last && last.br && cl.contains('indent')) last.indent = true;
+        const keep = KEEP_CLASSES.filter(k => cl.contains(k)).join(' ');
+        walk(kid, keep || c);
+      }
+    }
+  };
+  walk(doc.body, '');
+  return verses;
+}
+
+/* ============================================================
+   Fetching, with a cache for each source
+   ============================================================ */
+class LoadError extends Error { constructor(kind, tr){ super(kind); this.kind = kind; this.tr = tr; } }
+
+let esvKey = store.get('esv-key') || '';
+let keyState = '';                         // '', 'ok' or 'err'
+const memory = new Map();                  // every chapter loaded in this visit
+const inFlight = new Map();
+
+// Public-domain chapters are also kept between visits, oldest dropped first.
+const KEEP_CHAPTERS = 150;
+function savedIndex(){ try { return JSON.parse(store.get('saved')) || []; } catch { return []; } }
+function readSaved(key){
+  try { return JSON.parse(store.get('ch:' + key)); } catch { return null; }
+}
+function writeSaved(key, verses){
+  const index = savedIndex().filter(k => k !== key);
+  while (index.length >= KEEP_CHAPTERS) store.del('ch:' + index.shift());
+  if (!store.set('ch:' + key, JSON.stringify(verses))) return;
+  index.push(key);
+  store.set('saved', JSON.stringify(index));
+}
+
+// Crossway lets an app hold at most 500 ESV verses, or half a book. ESV text
+// stays in memory only and older chapters are dropped to stay under that.
+function trimEsv(newest){
+  const keys = [...memory.keys()].filter(k => k.startsWith('esv.'));
+  const book = byId.get(newest.split('.')[1]);
+  const bookMax = Math.max(1, Math.ceil(book.chapters / 2) - 1);
+  const same = keys.filter(k => k.split('.')[1] === book.id && k !== newest);
+  while (same.length + 1 > bookMax && same.length) memory.delete(same.shift());
+  let total = 0;
+  for (const k of keys.reverse()){
+    if (!memory.has(k)) continue;
+    total += memory.get(k).length;
+    if (total > 500 && k !== newest) memory.delete(k);
+  }
+}
+
+// bible-api.com allows 15 requests per 30 seconds, so stop at 14 and wait.
+let recent = [];
+async function waitForSlot(onWait, alive){
+  for (;;){
+    const now = Date.now();
+    recent = recent.filter(t => now - t < 30000);
+    if (recent.length < 14){ recent.push(now); return; }
+    const left = 30000 - (now - recent[0]);
+    onWait(Math.ceil(left / 1000));
+    await sleep(Math.min(left + 30, 1000));
+    if (!alive()) throw new LoadError('stale');
+  }
+}
+
+async function fetchEsv(query, key){
   const url = new URL('https://api.esv.org/v3/passage/html/');
-  url.searchParams.set('q', query);
-  url.searchParams.set('include-passage-references', 'false');
-  url.searchParams.set('include-footnotes', 'false');
-  url.searchParams.set('include-footnote-body', 'false');
-  url.searchParams.set('include-headings', 'true');
-  url.searchParams.set('include-short-copyright', 'false');
-  url.searchParams.set('include-css-link', 'false');
-  url.searchParams.set('include-audio-link', 'false');
+  const options = {
+    q: query,
+    'include-passage-references': false, 'include-footnotes': false, 'include-footnote-body': false,
+    'include-short-copyright': false, 'include-audio-link': false, 'include-css-link': false,
+    'include-headings': true, 'include-verse-numbers': true, 'include-first-verse-numbers': true,
+    'include-chapter-numbers': true
+  };
+  for (const [k, v] of Object.entries(options)) url.searchParams.set(k, v);
+  let res;
+  try { res = await fetch(url, { headers: { Authorization: 'Token ' + key } }); }
+  catch { throw new LoadError('network', 'esv'); }
+  if (res.status === 401 || res.status === 403) throw new LoadError('badkey', 'esv');
+  if (res.status === 429) throw new LoadError('limit', 'esv');
+  if (!res.ok) throw new LoadError('server', 'esv');
+  const data = await res.json().catch(() => null);
+  if (!data || !data.passages || !data.passages.length) throw new LoadError('empty', 'esv');
+  return parseEsv(data.passages.join('\n'));
+}
 
-  try {
-    const res = await fetch(url.toString(), {
-      headers: { 'Authorization': `Token ${apiKey}` }
+async function fetchBibleApi(tr, book, ch){
+  let res;
+  try { res = await fetch(`https://bible-api.com/data/${tr}/${book.id}/${ch}`); }
+  catch { throw new LoadError('network', tr); }   // its "too many requests" reply also lands here
+  if (res.status === 429 || res.status === 403) throw new LoadError('limit', tr);
+  if (res.status === 404) throw new LoadError('empty', tr);
+  if (!res.ok) throw new LoadError('server', tr);
+  const data = await res.json().catch(() => null);
+  if (!data || !Array.isArray(data.verses)) throw new LoadError('server', tr);
+  return parseBibleApi(data, tr);
+}
+
+function cached(tr, book, ch){
+  const key = `${tr}.${book.id}.${ch}`;
+  if (memory.has(key)){
+    const v = memory.get(key);
+    memory.delete(key); memory.set(key, v);        // most recent goes last
+    return v;
+  }
+  if (tr === 'esv') return null;
+  const saved = readSaved(key);
+  if (saved && saved.length) memory.set(key, saved);
+  return saved && saved.length ? saved : null;
+}
+
+async function getChapter(tr, book, ch, onWait, alive){
+  const hit = cached(tr, book, ch);
+  if (hit) return hit;
+  if (tr === 'esv' && !esvKey) throw new LoadError('nokey', 'esv');
+  const key = `${tr}.${book.id}.${ch}`;
+  if (!inFlight.has(key)){
+    if (tr !== 'esv') await waitForSlot(onWait, alive);
+  }
+  if (!inFlight.has(key)){
+    const usedKey = esvKey;
+    const job = (tr === 'esv'
+      ? fetchEsv(book.chapters === 1 ? book.name : `${book.name} ${ch}`, usedKey)
+      : fetchBibleApi(tr, book, ch)
+    ).then(verses => {
+      if (!verses.length) throw new LoadError('empty', tr);
+      memory.set(key, verses);
+      if (tr === 'esv'){ setKeyState('ok'); trimEsv(key); } else writeSaved(key, verses);
+      return verses;
+    }).catch(err => {
+      if (err.kind === 'badkey' && usedKey === esvKey) setKeyState('err');
+      throw err;
+    }).finally(() => inFlight.delete(key));
+    inFlight.set(key, job);
+  }
+  return inFlight.get(key);
+}
+
+/* ============================================================
+   State and the address bar
+   ============================================================ */
+const state = {
+  mode: 'compare',
+  target: 'A',
+  A: { book: byId.get('JHN'), ch: 1, vs: null, tr: 'kjv' },
+  B: { book: null, ch: 1, vs: null, tr: 'web' }
+};
+const refQuery = p => `${p.book.name} ${p.ch}${p.vs ? ':' + versesText(p.vs, '-') : ''}`;
+
+function toHash(){
+  const q = new URLSearchParams({ view: state.mode, a: refQuery(state.A), ta: state.A.tr });
+  if (state.mode === 'two') q.set('b', refQuery(state.B));
+  if (state.mode !== 'read') q.set('tb', state.B.tr);
+  return '#' + q.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
+}
+function fromHash(hash){
+  const q = new URLSearchParams(hash.replace(/^#/, ''));
+  if (!q.has('a')) return false;
+  const a = parseRef(q.get('a'));
+  if (a.error) return false;
+  Object.assign(state.A, { book: a.book, ch: a.ch, vs: a.vs });
+  if (TRANSLATIONS[q.get('ta')]) state.A.tr = q.get('ta');
+  if (TRANSLATIONS[q.get('tb')]) state.B.tr = q.get('tb');
+  const b = q.has('b') ? parseRef(q.get('b')) : null;
+  if (b && !b.error) Object.assign(state.B, { book: b.book, ch: b.ch, vs: b.vs });
+  state.mode = ['read', 'compare', 'two'].includes(q.get('view')) ? q.get('view') : 'compare';
+  if (state.mode === 'two') fillB();
+  return true;
+}
+function fillB(){
+  if (!state.B.book) Object.assign(state.B, { book: state.A.book, ch: state.A.ch, vs: state.A.vs });
+}
+function saveState(push){
+  const hash = toHash();
+  if (hash !== location.hash){
+    try { history[push ? 'pushState' : 'replaceState'](null, '', hash); } catch {}
+  }
+  store.set('last', hash);
+}
+
+/* ============================================================
+   Drawing text
+   ============================================================ */
+const inRange = (n, vs) => !vs || vs.some(([a, b]) => n >= a && n <= b);
+const textNode = x => x.c ? el('span', { class: x.c }, x.s) : document.createTextNode(x.s);
+function lineBreak(parent, indent){
+  parent.append(' ', el('br'));
+  if (indent) parent.append(el('span', { class: 'indent' }));
+}
+
+function drawReader(verses, vs){
+  const box = el('div', { class: 'scripture' });
+  let p = null;
+  const newPara = cls => { p = el('p', cls ? { class: cls } : null); box.append(p); };
+  const heading = h => box.append(h.title ? el('p', { class: 'title-line' }, h.s) : el('h3', null, h.s));
+  let previous = null;
+  for (const v of verses){
+    if (!inRange(v.n, vs)) continue;
+    const opens = !vs && v === verses[0] && v.n === 1;
+    v.heads.forEach(heading);
+    if (!p || v.para || v.heads.length || (previous !== null && v.n !== previous + 1 && vs)) newPara(opens ? 'opening' : '');
+    if (!opens) p.append(el('sup', { class: 'vn' }, String(v.n)));
+    v.t.forEach((x, i) => {
+      if (x.s !== undefined) p.append(textNode(x));
+      else if (x.br){ if (i < v.t.length - 1 || v !== verses[verses.length - 1]) lineBreak(p, x.indent); }
+      else if (x.h) heading(x.h);
+      else if (x.p) newPara('');
     });
-    if (res.status === 401 || res.status === 403){
-      keyStatus.textContent = 'key rejected';
-      keyStatus.className = 'key-status err';
-      showMessage(pane, 'That API key was rejected by Crossway\'s ESV API. Double check it at <a href="https://api.esv.org" target="_blank" rel="noopener">api.esv.org</a>.', true);
-      return;
-    }
-    if (!res.ok){
-      showMessage(pane, `ESV API returned an error (status ${res.status}). Please try again in a moment.`, true);
-      return;
-    }
-    const data = await res.json();
-    if (!data.passages || !data.passages.length){
-      showMessage(pane, 'No passage text was returned for that reference.', true);
-      return;
-    }
-    keyStatus.textContent = 'key set ✓';
-    keyStatus.className = 'key-status ok';
-    document.getElementById(`passage-text-${pane}`).innerHTML = data.passages[0];
-  } catch (err){
-    showMessage(pane, 'Could not reach the ESV API — check your network connection and try again.', true);
+    p.append(' ');
+    previous = v.n;
   }
+  return box;
 }
 
-function escapeHtml(str){
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-async function fetchOtherTranslation(pane, meta, chapter, verseRange, translation){
-  const query = `${meta.name} ${chapter}${verseRange ? ':' + verseRange : ''}`;
-  const url = `https://bible-api.com/${encodeURIComponent(query)}?translation=${encodeURIComponent(translation)}`;
-
-  try {
-    const res = await fetch(url);
-    if (!res.ok){
-      showMessage(pane, `Couldn't fetch that passage in ${TRANSLATIONS[translation].label} (status ${res.status}).`, true);
-      return;
-    }
-    const data = await res.json();
-    if (!data.verses || !data.verses.length){
-      showMessage(pane, 'No passage text was returned for that reference in this translation.', true);
-      return;
-    }
-    const html = '<p>' + data.verses.map(v =>
-      `<sup class="verse">${v.verse}</sup>${escapeHtml(v.text.trim())}`
-    ).join(' ') + '</p>';
-    document.getElementById(`passage-text-${pane}`).innerHTML = html;
-  } catch (err){
-    showMessage(pane, 'Could not reach the translation service — check your network connection and try again.', true);
+function drawCell(v, tr){
+  const td = el('td');
+  if (!v){
+    td.append(el('span', { class: 'absent' }, `Not in the ${TRANSLATIONS[tr].label}`));
+    return td;
   }
-}
-
-function updateCopyright(){
-  const active = splitView ? ['A', 'B'] : ['A'];
-  const used = new Set(active.map(p => state[p].translation).filter(Boolean));
-  const parts = [];
-  if (used.has('esv')){
-    parts.push('Scripture quotations marked ESV are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. ESV Text Edition: 2016. Retrieved via the official ESV API.');
-  }
-  const otherLabels = [...used].filter(t => t !== 'esv').map(t => TRANSLATIONS[t] ? `${TRANSLATIONS[t].label} (${TRANSLATIONS[t].name})` : t);
-  if (otherLabels.length){
-    parts.push(`${otherLabels.join(', ')} ${otherLabels.length > 1 ? 'are' : 'is'} in the public domain, retrieved via bible-api.com.`);
-  }
-  document.getElementById('copyright').innerHTML = parts.join(' ');
-}
-
-document.querySelectorAll('.translation-select').forEach(sel => {
-  sel.addEventListener('change', () => {
-    const pane = sel.dataset.pane;
-    state[pane].translation = sel.value;
-    if (state[pane].book){
-      loadPassage(pane, state[pane].book, state[pane].chapter);
-    } else {
-      updateCopyright();
-    }
+  for (const h of v.heads) if (h.title) td.append(el('span', { class: 'title-line' }, h.s));
+  td.append(el('sup', { class: 'vn', 'aria-hidden': 'true' }, String(v.n)));
+  let end = v.t.length;
+  while (end && v.t[end-1].s === undefined) end--;     // no blank line at the end of a cell
+  v.t.slice(0, end).forEach(x => {
+    if (x.s !== undefined) td.append(textNode(x));
+    else if (x.br || x.p) lineBreak(td, x.indent);
   });
+  return td;
+}
+
+function drawTable(sides, vs){                         // sides: [{tr, verses}] with one or two entries
+  const maps = sides.map(s => new Map(s.verses.map(v => [v.n, v])));
+  const numbers = [...new Set(maps.flatMap(m => [...m.keys()]))].filter(n => inRange(n, vs)).sort((a, b) => a - b);
+  const head = el('thead', { class: 'sr-only' }, el('tr', null, el('th', { scope: 'col' }, 'Verse'),
+    ...sides.map(s => el('th', { scope: 'col' }, TRANSLATIONS[s.tr].name))));
+  const body = el('tbody');
+  for (const n of numbers){
+    body.append(el('tr', sides.length === 1 ? { class: 'solo' } : null,
+      el('th', { scope: 'row', class: 'n' }, String(n)),
+      ...sides.map((s, i) => drawCell(maps[i].get(n), s.tr))));
+  }
+  return el('table', { class: 'verses scripture' },
+    el('colgroup', null, el('col', { class: 'n' }), ...sides.map(() => el('col'))), head, body);
+}
+
+function notice(trs){
+  const box = el('div', { class: 'notice' });
+  if (trs.includes('esv')){
+    box.append(el('p', null,
+      'Scripture quotations marked ESV are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. ESV Text Edition: 2016. ',
+      link('https://www.esv.org', 'www.esv.org')));
+  }
+  const free = [...new Set(trs.filter(t => t !== 'esv'))].map(t => TRANSLATIONS[t].name);
+  if (free.length){
+    box.append(el('p', null, `${free.join(' and ')}: public domain, from `, link('https://bible-api.com', 'bible-api.com'), '.'));
+  }
+  return box;
+}
+
+function message(text, ...buttons){
+  return el('div', { class: 'msg', role: 'status' }, el('p', null, text),
+    buttons.length ? el('div', { class: 'acts' }, ...buttons) : null);
+}
+const button = (text, onclick, cls = 'btn') => el('button', { type: 'button', class: cls, onclick }, text);
+
+function errorMessage(err, pane){
+  const tr = TRANSLATIONS[err.tr] || { label: 'this translation' };
+  const retry = button('Try again', () => load(pane));
+  switch (err.kind){
+    case 'nokey':  return message('The ESV needs a free key from Crossway. Every other translation works without one.', button('Add ESV key', openKeyDialog));
+    case 'badkey': return message('Crossway didn’t accept your ESV key. Check that you copied all of it.', button('Change ESV key', openKeyDialog));
+    case 'empty':  return message(`This chapter isn’t available in the ${tr.label}. Try another translation.`);
+    case 'limit':  return message(`Too many ${tr.label} requests just now. Wait a minute, then try again.`, retry);
+    case 'server': return message(`The service that supplies the ${tr.label} had a problem. Try again in a moment.`, retry);
+    case 'network':
+      if (navigator.onLine === false) return message('You’re offline. Chapters you’ve opened before in translations other than the ESV still work.', retry);
+      return message(err.tr === 'esv'
+        ? 'Couldn’t reach Crossway’s ESV service. Check your connection, then try again.'
+        : 'Couldn’t reach bible-api.com. Either the connection dropped or it’s limiting requests. Wait half a minute, then try again.', retry);
+    default: return message('Something went wrong while showing this passage.', retry);
+  }
+}
+
+function neighbour(p, dir){
+  if (p.ch + dir >= 1 && p.ch + dir <= p.book.chapters) return { book: p.book, ch: p.ch + dir };
+  const book = BOOKS[p.book.i + dir];
+  return book ? { book, ch: dir > 0 ? 1 : book.chapters } : null;
+}
+
+function footer(pane, trs){
+  const p = state[pane];
+  const nav = el('div', { class: 'foot-nav' });
+  for (const dir of [-1, 1]){
+    const to = neighbour(p, dir);
+    if (!to) continue;
+    const label = refLabel(to.book, to.ch);
+    const b = button(dir < 0 ? `‹ ${label}` : `${label} ›`, () => go(pane, to), 'btn line');
+    b.dataset.dir = dir;
+    nav.append(b);
+  }
+  return [nav, notice(trs)];
+}
+
+/* ============================================================
+   Loading a pane. Each load gets a number; if a newer one has
+   started by the time text arrives, the old answer is ignored.
+   ============================================================ */
+const loadNo = { A: 0, B: 0 };
+
+async function load(pane){
+  const mine = ++loadNo[pane];
+  const alive = () => loadNo[pane] === mine;
+  const p = state[pane], body = $('body-' + pane);
+  const comparing = state.mode === 'compare' && pane === 'A';
+  const { book, ch, vs } = p;
+  const trs = comparing ? [state.A.tr, state.B.tr] : [p.tr];
+
+  drawHead(pane);
+  const show = (...nodes) => { body.replaceChildren(...nodes); body.classList.remove('busy'); body.removeAttribute('aria-busy'); };
+  const onWait = s => { if (alive()) show(message(`Pausing for ${s} seconds. The free service allows 15 chapters every 30 seconds.`)); };
+
+  if (!trs.every(t => cached(t, book, ch))){
+    body.classList.add('busy');
+    body.setAttribute('aria-busy', 'true');
+    if (!body.childElementCount) body.append(el('p', { class: 'loading' }, 'Loading…'));
+    await sleep(140);                                    // quick taps on ‹ › only fetch the last one
+    if (!alive()) return;
+  }
+
+  const results = await Promise.allSettled(trs.map(t => getChapter(t, book, ch, onWait, alive)));
+  if (!alive()) return;
+
+  const sides = [], problems = [];
+  results.forEach((r, i) => r.status === 'fulfilled'
+    ? sides.push({ tr: trs[i], verses: r.value })
+    : problems.push(errorMessage(r.reason, pane)));
+  if (!sides.length) return show(...(trs[0] === trs[1] ? problems.slice(0, 1) : problems));
+
+  const hasVerse = sides.some(s => s.verses.some(v => inRange(v.n, vs)));
+  const whole = button(`Show all of ${refLabel(book, ch)}`, () => go(pane, { book, ch }), 'btn line');
+  if (!hasVerse){
+    const last = Math.max(...sides.flatMap(s => s.verses.map(v => v.n)));
+    return show(...problems, message(`${refLabel(book, ch)} ends at verse ${last}.`, whole));
+  }
+
+  const shown = sides.map(s => s.tr);
+  const text = comparing ? drawTable(sides, vs) : drawReader(sides[0].verses, vs);
+  const cite = el('p', { class: 'cite' }, `${refLabel(book, ch, vs)}, ${shown.map(t => TRANSLATIONS[t].label).join(' and ')}`);
+  show(...problems, text, cite, vs ? el('div', { class: 'more' }, whole) : '', ...footer(pane, shown));
+}
+
+function drawHead(pane){
+  const p = state[pane], box = $('pane-' + pane);
+  $('ref-' + pane).textContent = refLabel(p.book, p.ch, p.vs);
+  for (const b of box.querySelectorAll('.arrow')) b.disabled = !neighbour(p, +b.dataset.dir);
+}
+
+function drawChrome(){
+  document.body.dataset.mode = state.mode;
+  for (const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.mode === state.mode);
+  if (state.mode !== 'two') state.target = 'A';
+  for (const b of $('target').children) b.setAttribute('aria-pressed', b.dataset.pane === state.target);
+  for (const s of document.querySelectorAll('select.tr')) s.value = state[s.dataset.tr].tr;
+  document.querySelector('#pane-A .jump input').placeholder = state.mode === 'two' ? 'John 3:16' : 'John 3:16 or Ps 23';
+  const a = refLabel(state.A.book, state.A.ch, state.A.vs);
+  document.title = (state.mode === 'two' ? `${a} and ${refLabel(state.B.book, state.B.ch, state.B.vs)}`
+    : state.mode === 'compare' ? `${a}, ${TRANSLATIONS[state.A.tr].label} and ${TRANSLATIONS[state.B.tr].label}`
+    : `${a}, ${TRANSLATIONS[state.A.tr].label}`) + ' — Codex';
+  markCurrent();
+}
+
+function refresh(push, panes = ['A', 'B']){
+  drawChrome();
+  saveState(push);
+  for (const pane of panes) if (pane === 'A' || state.mode === 'two') load(pane);
+}
+
+function go(pane, to){
+  Object.assign(state[pane], { book: to.book, ch: to.ch, vs: to.vs || null });
+  $('pane-' + pane).scrollTop = 0;
+  refresh(true, [pane]);
+}
+
+/* ============================================================
+   Book list
+   ============================================================ */
+function fillChapters(details){
+  if (details.querySelector('.chapters')) return;
+  const book = byId.get(details.dataset.book);
+  const box = el('div', { class: 'chapters' });
+  for (let c = 1; c <= book.chapters; c++){
+    box.append(el('button', { type: 'button', class: 'chip', 'data-ch': c, 'aria-label': refLabel(book, c) }, String(c)));
+  }
+  details.append(box);
+}
+for (const [title, list] of [['Old Testament', OT], ['New Testament', NT]]){
+  $('sidebar').append(el('h2', { class: 'testament' }, title));
+  for (const [id, name, chapters] of list){
+    const d = el('details', { class: 'book', name: 'books', 'data-book': id },
+      el('summary', null, el('span', null, name), el('span', { class: 'num', 'aria-hidden': 'true' }, String(chapters))));
+    d.addEventListener('toggle', () => { if (d.open){ fillChapters(d); markChip(d); } });
+    $('sidebar').append(d);
+  }
+}
+function markChip(details){
+  const p = state[state.target];
+  for (const chip of details.querySelectorAll('.chip')){
+    const on = details.dataset.book === p.book.id && +chip.dataset.ch === p.ch;
+    chip.classList.toggle('active', on);
+    if (on) chip.setAttribute('aria-current', 'true'); else chip.removeAttribute('aria-current');
+  }
+}
+function markCurrent(){
+  const id = state[state.target].book.id;
+  for (const d of document.querySelectorAll('details.book')){
+    const on = d.dataset.book === id;
+    d.classList.toggle('current', on);
+    if (d.open !== on) d.open = on;
+    if (on){ fillChapters(d); markChip(d); }
+  }
+  showCurrent();
+}
+function showCurrent(){
+  const d = document.querySelector('details.book.current'), side = $('sidebar');
+  if (!d) return;
+  const a = d.getBoundingClientRect(), b = side.getBoundingClientRect();
+  if (a.top < b.top || a.bottom > b.bottom) side.scrollTop += a.top - b.top - 70;
+}
+$('sidebar').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  closeDrawer();
+  go(state.target, { book: byId.get(chip.closest('details').dataset.book), ch: +chip.dataset.ch });
+});
+$('target').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b){ state.target = b.dataset.pane; drawChrome(); }
 });
 
-document.getElementById('sidebar-toggle').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.toggle('open');
+function openDrawer(){
+  document.body.classList.add('drawer-open');
+  $('books-btn').setAttribute('aria-expanded', 'true');
+  showCurrent();
+  const s = document.querySelector('details.book.current summary');
+  if (s) s.focus({ preventScroll: true });
+}
+function closeDrawer(){
+  if (!document.body.classList.contains('drawer-open')) return;
+  document.body.classList.remove('drawer-open');
+  $('books-btn').setAttribute('aria-expanded', 'false');
+  $('books-btn').focus({ preventScroll: true });
+}
+$('books-btn').addEventListener('click', openDrawer);
+$('backdrop').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+/* ============================================================
+   Controls
+   ============================================================ */
+for (const s of document.querySelectorAll('select.tr')){
+  for (const [id, t] of Object.entries(TRANSLATIONS)) s.append(el('option', { value: id }, `${t.label} – ${t.name}`));
+  s.addEventListener('change', () => {
+    const side = s.dataset.tr, other = side === 'A' ? 'B' : 'A', before = state[side].tr;
+    state[side].tr = s.value;
+    if (state.mode === 'compare'){
+      if (state[other].tr === s.value) state[other].tr = before;    // picking the same one swaps them
+      refresh(false, ['A']);
+    } else refresh(false, [side]);
+  });
+}
+
+$('mode').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.mode === state.mode) return;
+  state.mode = b.dataset.mode;
+  if (state.mode === 'two') fillB();
+  for (const pane of ['A', 'B']){ $('body-' + pane).replaceChildren(); $('pane-' + pane).scrollTop = 0; }
+  refresh(true);
 });
+
+for (const pane of ['A', 'B']){
+  const box = $('pane-' + pane), form = box.querySelector('.jump'), input = form.querySelector('input');
+
+  const aim = () => {                                     // the book list follows the pane you last used
+    if (state.mode === 'two' && state.target !== pane){ state.target = pane; drawChrome(); }
+  };
+  box.addEventListener('pointerdown', aim);
+  box.addEventListener('focusin', aim);
+
+  for (const b of box.querySelectorAll('.arrow')){
+    b.addEventListener('click', () => { const to = neighbour(state[pane], +b.dataset.dir); if (to) go(pane, to); });
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    const ref = parseRef(input.value);
+    const old = box.querySelector('.jump-error');
+    if (old) old.remove();
+    if (!ref.error){ input.value = ''; input.blur(); go(pane, ref); return; }
+    const picks = (ref.options || []).map(b => button(b.name, () => {
+      input.value = `${b.name} ${ref.rest || ''}`.trim();
+      form.requestSubmit();
+    }, 'btn line'));
+    const m = message(ref.error, ...picks);
+    m.classList.add('jump-error');
+    form.closest('.controls').after(m);                   // the passage on screen stays put
+  });
+  input.addEventListener('input', () => { const m = box.querySelector('.jump-error'); if (m) m.remove(); });
+}
+
+window.addEventListener('hashchange', () => {
+  if (location.hash !== toHash() && fromHash(location.hash)){
+    for (const pane of ['A', 'B']) $('pane-' + pane).scrollTop = 0;
+    refresh(false);
+  }
+});
+
+/* ============================================================
+   ESV key
+   ============================================================ */
+function setKeyState(s){
+  keyState = s;
+  $('key-dot').className = 'dot ' + s;
+  $('key-btn').setAttribute('aria-label', 'ESV key: ' + (s === 'ok' ? 'working' : s === 'err' ? 'not accepted' : esvKey ? 'saved' : 'not set'));
+}
+function keyMessage(text, bad){ $('key-msg').textContent = text; $('key-msg').className = bad ? 'err' : ''; }
+function openKeyDialog(){
+  $('key-input').value = esvKey;
+  $('key-remember').checked = !!store.get('esv-key');
+  $('key-forget').hidden = !esvKey;
+  keyMessage('');
+  $('key-dialog').showModal();
+}
+function reloadEsv(){
+  if (state.A.tr === 'esv' || (state.mode === 'compare' && state.B.tr === 'esv')) load('A');
+  if (state.mode === 'two' && state.B.tr === 'esv') load('B');
+}
+$('key-btn').addEventListener('click', openKeyDialog);
+$('key-close').addEventListener('click', () => $('key-dialog').close());
+$('key-forget').addEventListener('click', () => {
+  esvKey = '';
+  store.del('esv-key');
+  for (const k of [...memory.keys()]) if (k.startsWith('esv.')) memory.delete(k);
+  setKeyState('');
+  $('key-dialog').close();
+  reloadEsv();
+});
+$('key-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const key = $('key-input').value.trim();
+  if (!key) return keyMessage('Paste your key first.', true);
+  $('key-save').disabled = true;
+  keyMessage('Checking your key…');
+  let problem = null;
+  try { await fetchEsv('John 11:35', key); } catch (err) { problem = err.kind || 'server'; }
+  $('key-save').disabled = false;
+  if (problem === 'badkey') return keyMessage('Crossway didn’t accept that key. Check that you copied all of it.', true);
+  if (problem === 'network') return keyMessage('Couldn’t reach Crossway to check the key. Check your connection, then try again.', true);
+  esvKey = key;
+  setKeyState(problem ? '' : 'ok');
+  if ($('key-remember').checked) store.set('esv-key', key); else store.del('esv-key');
+  $('key-dialog').close();
+  reloadEsv();
+});
+
+/* ============================================================
+   Start: a shared link, then the last place read, then John 1
+   ============================================================ */
+if (!fromHash(location.hash)) fromHash(store.get('last') || '');
+setKeyState(keyState);
+refresh(false);
 </script>
 </body>
 </html>
